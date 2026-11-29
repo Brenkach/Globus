@@ -26,6 +26,17 @@ class Settings(BaseSettings):
     replica_retry_after_s: float = 5.0
     # Read-Your-Own-Writes: скільки живе cookie з LSN останнього запису клієнта.
     ryw_cookie_max_age_s: int = 60
+
+    # ЛР7: шардинг замовлень (orders + order_items). Довідкові дані (клієнти, ресторани, меню, кур'єри)
+    # залишаються в основній БД (Primary + Replica з ЛР6).
+    sharding_enabled: bool = False
+    # Перелік шардів «ім'я=номер_вузла». Номер вузла вшивається в id замовлення і не змінюється ніколи.
+    shards: str = "shard-a=1,shard-b=2"
+    shard_url_template: str = "postgresql+asyncpg://globus:globus@{name}:5432/globus"
+    # Стратегія розміщення: customer-hash (за замовчуванням), customer-mod, restaurant-mod.
+    shard_strategy: str = "customer-hash"
+    # Навчальний стенд: дозволити заголовок X-Saga-Fault для демонстрації компенсації Saga.
+    saga_fault_injection: bool = False
     courier_search_radius_m: float = 5000.0
 
     # ЛР3: штучна затримка відповіді (мс) для симуляції деградованого вузла.

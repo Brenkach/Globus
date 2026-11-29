@@ -154,7 +154,7 @@ class Reader:
             async with db.PrimarySession() as s:
                 result = await fn(s)
         except Exception as exc:
-            if is_connection_error(exc):
+            if not isinstance(exc, AppError) and is_connection_error(exc):
                 raise DatabaseUnavailableError.strict() from exc
             raise
         mark(self.request, "primary", reason)

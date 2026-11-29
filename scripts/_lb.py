@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import csv
+import json
 import io
 import math
 import os
@@ -27,7 +28,7 @@ LB_URL = os.environ.get("LB_URL", "http://localhost:8000")
 STATS_URL = os.environ.get("STATS_URL", "http://localhost:8404/;csv")
 LB_CONFIG = Path(os.environ.get("LB_CONFIG", str(ROOT / "haproxy" / "haproxy.cfg")))
 BACKEND = "globus_api"
-SERVERS = ["app1", "app2", "app3"]
+SERVERS = os.environ.get("LB_SERVERS", "app1,app2,app3").split(",")
 DEFAULT_PATH = "/restaurants?lat=50.445&lng=30.52"
 
 # Команди керування середовищем. Можна перевизначити змінними оточення (напр. для запуску без Docker).
@@ -198,10 +199,11 @@ class LoadResult:
 
 
 def request_full(url: str, method: str = "GET", body: bytes | None = None,
-                 timeout: float = 15) -> tuple[int, dict, bytes]:
+                 timeout: float = 15, headers: dict | None = None) -> tuple[int, dict, bytes]:
     """(статус, заголовки в нижньому регістрі, тіло). Статус 0 = мережева помилка."""
     req = urllib.request.Request(url, data=body, method=method,
-                                 headers={"Connection": "close", "Content-Type": "application/json"})
+                                 headers={"Connection": "close", "Content-Type": "application/json",
+                                          **(headers or {})})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             return resp.status, {k.lower(): v for k, v in resp.headers.items()}, resp.read()
@@ -315,3 +317,85 @@ def set_replica_delay(seconds: float) -> None:
                              encoding="utf-8", errors="replace")
         if out.returncode != 0:
             raise RuntimeError(f"Не вдалося виконати на репліці: {sql}\n{out.stderr.strip()}")
+
+
+# ---------------------------------------------------------------- ЛР7: шарди
+
+SHARD_NAMES = os.environ.get("SHARD_NAMES", "shard-a,shard-b").split(",")
+SHARD_PSQL = os.environ.get("SHARD_PSQL", "docker compose exec -T {name} psql -U globus -d globus -Atc")
+# Перестворити екземпляри застосунку з іншою конфігурацією шардингу (змінні підставляються в docker-compose.yml).
+SHARD_RECONFIG_CMD = os.environ.get("SHARD_RECONFIG_CMD", "docker compose up -d --no-deps app1 app2 app3")
+
+
+def shard_sql(name: str, sql: str) -> str:
+    out = subprocess.run(shlex.split(SHARD_PSQL.format(name=name)) + [sql], cwd=ROOT, capture_output=True,
+                         text=True, encoding="utf-8", errors="replace")
+    return out.stdout.strip()
+
+
+def truncate_shards() -> None:
+    for name in SHARD_NAMES:
+        shard_sql(name, "TRUNCATE orders CASCADE")
+
+
+def reconfigure_sharding(strategy: str | None = None, shards: str | None = None) -> None:
+    env = {}
+    if strategy:
+        env["SHARD_STRATEGY"] = strategy
+    if shards:
+        env["SHARDS"] = shards
+    run(SHARD_RECONFIG_CMD, extra_env=env)
+    # Після перестворення HAProxy ще кілька секунд може вважати старі екземпляри живими, тож чекаємо,
+    # поки кілька відповідей поспіль (round-robin по всіх екземплярах) покажуть нову конфігурацію.
+    want_n = len(shards.split(",")) if shards else None
+    ok, deadline = 0, time.time() + 120
+    while ok < 3 * len(SERVERS) and time.time() < deadline:
+        status, _, body = request_full(LB_URL + "/shards", timeout=5)
+        good = False
+        if status == 200:
+            info = json.loads(body)
+            good = ((strategy is None or info["strategy"] == strategy)
+                    and (want_n is None or len(info["shards"]) == want_n))
+        ok = ok + 1 if good else 0
+        time.sleep(0.3)
+    if ok < 3 * len(SERVERS):
+        raise RuntimeError(f"Екземпляри не перейшли на стратегію {strategy} / шарди {shards} за 120 с")
+    wait_pool(set(SERVERS))
+    time.sleep(1)
+
+
+def svg_bars(path: Path, title: str, groups: list[str], series: dict[str, list[float]], unit: str = "",
+             width: int = 760, height: int = 360) -> Path:
+    """Простий згрупований стовпчиковий графік у SVG (без залежностей)."""
+    colors = ["#3b82f6", "#f59e0b", "#10b981", "#ef4444", "#8b5cf6"]
+    left, right, top, bottom = 60, 20, 50, 70
+    pw, ph = width - left - right, height - top - bottom
+    vmax = max([v for vals in series.values() for v in vals] + [1e-9]) * 1.15
+    gw = pw / max(1, len(groups))
+    bw = gw * 0.7 / max(1, len(series))
+    el = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
+          f'font-family="sans-serif" font-size="12">',
+          f'<rect width="100%" height="100%" fill="#ffffff"/>',
+          f'<text x="{width / 2}" y="22" text-anchor="middle" font-size="15" font-weight="bold">{title}</text>']
+    for i in range(5):
+        y = top + ph - ph * i / 4
+        el.append(f'<line x1="{left}" y1="{y:.1f}" x2="{width - right}" y2="{y:.1f}" stroke="#e5e7eb"/>')
+        el.append(f'<text x="{left - 6}" y="{y + 4:.1f}" text-anchor="end" fill="#6b7280">{vmax * i / 4:.0f}{unit}</text>')
+    for gi, g in enumerate(groups):
+        for si, (name, vals) in enumerate(series.items()):
+            v = vals[gi]
+            h = ph * v / vmax
+            x = left + gi * gw + gw * 0.15 + si * bw
+            el.append(f'<rect x="{x:.1f}" y="{top + ph - h:.1f}" width="{bw - 2:.1f}" height="{h:.1f}" '
+                      f'fill="{colors[si % len(colors)]}"/>')
+            el.append(f'<text x="{x + bw / 2 - 1:.1f}" y="{top + ph - h - 4:.1f}" text-anchor="middle" '
+                      f'font-size="10">{v:.0f}</text>')
+        el.append(f'<text x="{left + gi * gw + gw / 2:.1f}" y="{top + ph + 18}" text-anchor="middle">{g}</text>')
+    for si, name in enumerate(series):
+        x = left + si * 170
+        el.append(f'<rect x="{x}" y="{height - 26}" width="12" height="12" fill="{colors[si % len(colors)]}"/>')
+        el.append(f'<text x="{x + 18}" y="{height - 16}">{name}</text>')
+    el.append("</svg>")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(el), encoding="utf-8")
+    return path

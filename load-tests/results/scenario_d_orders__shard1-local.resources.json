@@ -1,0 +1,211 @@
+{
+  "scenario": "scenario_d_orders",
+  "label": "shard1-local",
+  "mode": "closed",
+  "stage_s": 30,
+  "warmup_s": 15,
+  "windows": {
+    "warmup": [
+      1795965044.5,
+      1795965059.5
+    ],
+    "vu10": [
+      1795965064.5,
+      1795965094.5
+    ],
+    "vu25": [
+      1795965099.51,
+      1795965129.51
+    ],
+    "vu50": [
+      1795965134.51,
+      1795965164.51
+    ],
+    "vu100": [
+      1795965169.5,
+      1795965199.5
+    ],
+    "vu200": [
+      1795965204.51,
+      1795965234.51
+    ]
+  },
+  "stages": {
+    "vu10": {
+      "samples": 8,
+      "cpu_avg": {
+        "app1": 96.3,
+        "app2": 96.9,
+        "app3": 97.2,
+        "db": 5.8,
+        "db-replica": 5.6,
+        "k6": 44.3,
+        "lb": 24.7,
+        "pgadmin": 0.0,
+        "redis": 0.5,
+        "shard-a": 74.6
+      },
+      "cpu_max": {
+        "app1": 102.4,
+        "app2": 102.2,
+        "app3": 101.9,
+        "db": 16.0,
+        "db-replica": 14.9,
+        "k6": 49.2,
+        "lb": 27.4,
+        "pgadmin": 0.1,
+        "redis": 1.0,
+        "shard-a": 82.5
+      },
+      "total_cpu_avg": 445.8,
+      "db_conns_max": 31,
+      "db_tx_per_s": 0.9
+    },
+    "vu25": {
+      "samples": 7,
+      "cpu_avg": {
+        "app1": 92.5,
+        "app2": 93.2,
+        "app3": 90.1,
+        "db": 0.5,
+        "db-replica": 0.1,
+        "k6": 40.9,
+        "lb": 22.7,
+        "pgadmin": 0.0,
+        "redis": 0.4,
+        "shard-a": 84.8
+      },
+      "cpu_max": {
+        "app1": 98.3,
+        "app2": 96.2,
+        "app3": 100.6,
+        "db": 1.6,
+        "db-replica": 0.1,
+        "k6": 47.0,
+        "lb": 26.4,
+        "pgadmin": 0.1,
+        "redis": 1.0,
+        "shard-a": 89.7
+      },
+      "total_cpu_avg": 425.3,
+      "db_conns_max": 31,
+      "db_tx_per_s": 0.9
+    },
+    "vu50": {
+      "samples": 8,
+      "cpu_avg": {
+        "app1": 92.2,
+        "app2": 91.6,
+        "app3": 94.0,
+        "db": 2.3,
+        "db-replica": 2.1,
+        "k6": 36.4,
+        "lb": 21.8,
+        "pgadmin": 0.0,
+        "redis": 0.4,
+        "shard-a": 82.7
+      },
+      "cpu_max": {
+        "app1": 100.6,
+        "app2": 98.9,
+        "app3": 100.8,
+        "db": 15.7,
+        "db-replica": 16.1,
+        "k6": 41.5,
+        "lb": 24.1,
+        "pgadmin": 0.1,
+        "redis": 1.0,
+        "shard-a": 89.0
+      },
+      "total_cpu_avg": 423.5,
+      "db_conns_max": 31,
+      "db_tx_per_s": 0.9
+    },
+    "vu100": {
+      "samples": 8,
+      "cpu_avg": {
+        "app1": 93.5,
+        "app2": 91.9,
+        "app3": 90.3,
+        "db": 2.4,
+        "db-replica": 2.4,
+        "k6": 36.4,
+        "lb": 21.9,
+        "pgadmin": 0.0,
+        "redis": 0.4,
+        "shard-a": 88.0
+      },
+      "cpu_max": {
+        "app1": 101.4,
+        "app2": 101.0,
+        "app3": 96.7,
+        "db": 16.9,
+        "db-replica": 18.6,
+        "k6": 39.9,
+        "lb": 23.8,
+        "pgadmin": 0.2,
+        "redis": 1.0,
+        "shard-a": 104.1
+      },
+      "total_cpu_avg": 427.3,
+      "db_conns_max": 31,
+      "db_tx_per_s": 0.9
+    },
+    "vu200": {
+      "samples": 7,
+      "cpu_avg": {
+        "app1": 97.9,
+        "app2": 95.3,
+        "app3": 98.4,
+        "db": 7.1,
+        "db-replica": 6.5,
+        "k6": 42.6,
+        "lb": 23.7,
+        "pgadmin": 0.0,
+        "redis": 0.4,
+        "shard-a": 82.8
+      },
+      "cpu_max": {
+        "app1": 100.7,
+        "app2": 98.4,
+        "app3": 101.2,
+        "db": 17.9,
+        "db-replica": 15.6,
+        "k6": 43.5,
+        "lb": 24.2,
+        "pgadmin": 0.0,
+        "redis": 1.2,
+        "shard-a": 91.2
+      },
+      "total_cpu_avg": 454.8,
+      "db_conns_max": 31,
+      "db_tx_per_s": 0.9
+    }
+  },
+  "cache_before": {
+    "status": "ok",
+    "hit": 0,
+    "miss": 0,
+    "bypass": 0,
+    "invalidation": 0,
+    "hit_ratio": null,
+    "used_memory": "1.24M",
+    "maxmemory_policy": "allkeys-lru"
+  },
+  "cache_after": {
+    "status": "ok",
+    "hit": 0,
+    "miss": 2,
+    "bypass": 0,
+    "invalidation": 0,
+    "hit_ratio": 0.0,
+    "used_memory": "1.24M",
+    "maxmemory_policy": "allkeys-lru"
+  },
+  "config": {
+    "shards": "shard-a=1",
+    "query": "local",
+    "app_cpus": "1.0"
+  },
+  "sample_interval_s": 3.0
+}

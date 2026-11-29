@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="360" font-family="sans-serif" font-size="12">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="380.0" y="22" text-anchor="middle" font-size="15" font-weight="bold">Частка ключів, що переїжджає при розширенні кластера, %</text>
+<line x1="60" y1="290.0" x2="740" y2="290.0" stroke="#e5e7eb"/>
+<text x="54" y="294.0" text-anchor="end" fill="#6b7280">0%</text>
+<line x1="60" y1="230.0" x2="740" y2="230.0" stroke="#e5e7eb"/>
+<text x="54" y="234.0" text-anchor="end" fill="#6b7280">23%</text>
+<line x1="60" y1="170.0" x2="740" y2="170.0" stroke="#e5e7eb"/>
+<text x="54" y="174.0" text-anchor="end" fill="#6b7280">46%</text>
+<line x1="60" y1="110.0" x2="740" y2="110.0" stroke="#e5e7eb"/>
+<text x="54" y="114.0" text-anchor="end" fill="#6b7280">69%</text>
+<line x1="60" y1="50.0" x2="740" y2="50.0" stroke="#e5e7eb"/>
+<text x="54" y="54.0" text-anchor="end" fill="#6b7280">92%</text>
+<rect x="85.5" y="116.1" width="37.7" height="173.9" fill="#3b82f6"/>
+<text x="104.3" y="112.1" text-anchor="middle" font-size="10">67</text>
+<rect x="125.2" y="205.1" width="37.7" height="84.9" fill="#f59e0b"/>
+<text x="144.0" y="201.1" text-anchor="middle" font-size="10">33</text>
+<rect x="164.8" y="203.0" width="37.7" height="87.0" fill="#10b981"/>
+<text x="183.7" y="199.0" text-anchor="middle" font-size="10">33</text>
+<text x="145.0" y="308" text-anchor="middle">2 -> 3</text>
+<rect x="255.5" y="159.6" width="37.7" height="130.4" fill="#3b82f6"/>
+<text x="274.3" y="155.6" text-anchor="middle" font-size="10">50</text>
+<rect x="295.2" y="157.1" width="37.7" height="132.9" fill="#f59e0b"/>
+<text x="314.0" y="153.1" text-anchor="middle" font-size="10">51</text>
+<rect x="334.8" y="159.6" width="37.7" height="130.4" fill="#10b981"/>
+<text x="353.7" y="155.6" text-anchor="middle" font-size="10">50</text>
+<text x="315.0" y="308" text-anchor="middle">2 -> 4</text>
+<rect x="425.5" y="94.4" width="37.7" height="195.6" fill="#3b82f6"/>
+<text x="444.3" y="90.4" text-anchor="middle" font-size="10">75</text>
+<rect x="465.2" y="219.2" width="37.7" height="70.8" fill="#f59e0b"/>
+<text x="484.0" y="215.2" text-anchor="middle" font-size="10">27</text>
+<rect x="504.8" y="224.8" width="37.7" height="65.2" fill="#10b981"/>
+<text x="523.7" y="220.8" text-anchor="middle" font-size="10">25</text>
+<text x="485.0" y="308" text-anchor="middle">3 -> 4</text>
+<rect x="595.5" y="81.3" width="37.7" height="208.7" fill="#3b82f6"/>
+<text x="614.3" y="77.3" text-anchor="middle" font-size="10">80</text>
+<rect x="635.2" y="237.8" width="37.7" height="52.2" fill="#f59e0b"/>
+<text x="654.0" y="233.8" text-anchor="middle" font-size="10">20</text>
+<rect x="674.8" y="237.8" width="37.7" height="52.2" fill="#10b981"/>
+<text x="693.7" y="233.8" text-anchor="middle" font-size="10">20</text>
+<text x="655.0" y="308" text-anchor="middle">4 -> 5</text>
+<rect x="60" y="334" width="12" height="12" fill="#3b82f6"/>
+<text x="78" y="344">modulo</text>
+<rect x="230" y="334" width="12" height="12" fill="#f59e0b"/>
+<text x="248" y="344">consistent hashing, 128 vnodes</text>
+<rect x="400" y="334" width="12" height="12" fill="#10b981"/>
+<text x="418" y="344">теоретичний мінімум</text>
+</svg>

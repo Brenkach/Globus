@@ -1,0 +1,83 @@
+{
+  "scenario": "scenario_d_orders",
+  "label": "shard2-local",
+  "mode": "closed",
+  "unit": "VUs",
+  "stage_s": 30,
+  "warmup_s": 15,
+  "gap_s": 5,
+  "seed": 42,
+  "think_ms": 0,
+  "stages": [
+    {
+      "stage": "vu10",
+      "level": 10,
+      "requests": 55784,
+      "rps": 1859.47,
+      "avg": 5.28,
+      "p50": 4.41,
+      "p90": 6.59,
+      "p95": 8.18,
+      "p99": 30.35,
+      "max": 67.26,
+      "error_rate": 0,
+      "extra": {}
+    },
+    {
+      "stage": "vu25",
+      "level": 25,
+      "requests": 52608,
+      "rps": 1753.6,
+      "avg": 14.16,
+      "p50": 7.43,
+      "p90": 28.1,
+      "p95": 36.99,
+      "p99": 83.66,
+      "max": 222.76,
+      "error_rate": 0,
+      "extra": {}
+    },
+    {
+      "stage": "vu50",
+      "level": 50,
+      "requests": 44884,
+      "rps": 1496.13,
+      "avg": 33.41,
+      "p50": 8.55,
+      "p90": 83.74,
+      "p95": 109.49,
+      "p99": 239.89,
+      "max": 396.81,
+      "error_rate": 0,
+      "extra": {}
+    },
+    {
+      "stage": "vu100",
+      "level": 100,
+      "requests": 48424,
+      "rps": 1614.13,
+      "avg": 61.94,
+      "p50": 6.92,
+      "p90": 169.46,
+      "p95": 257.55,
+      "p99": 438.92,
+      "max": 1602.11,
+      "error_rate": 0,
+      "extra": {}
+    },
+    {
+      "stage": "vu200",
+      "level": 200,
+      "requests": 47731,
+      "rps": 1591.03,
+      "avg": 125.91,
+      "p50": 84.92,
+      "p90": 295.84,
+      "p95": 451,
+      "p99": 1051.14,
+      "max": 3755.19,
+      "error_rate": 0,
+      "extra": {}
+    }
+  ]
+}

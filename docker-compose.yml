@@ -22,6 +22,25 @@ x-app: &app
     retries: 10
   restart: unless-stopped
 
+# ЛР7: шард замовлень. postgres:16-alpine (нативний arm64/amd64, PostGIS шардам не потрібен).
+# SHARD_CPUS обмежує кожен шард, щоб він поводився як окремий «невеликий сервер» (як APP_CPUS у ЛР3).
+# Схема створюється один раз при першому запуску з db/shard-init.sql.
+x-shard: &shard
+  image: postgres:16-alpine
+  environment:
+    POSTGRES_USER: globus
+    POSTGRES_PASSWORD: globus
+    POSTGRES_DB: globus
+  cpus: ${SHARD_CPUS:-1.0}
+  networks:
+    - backend
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -U globus -d globus"]
+    interval: 5s
+    timeout: 5s
+    retries: 10
+  restart: unless-stopped
+
 x-db-url: &db-url postgresql+asyncpg://globus:globus@db:5432/globus
 x-db-replica-url: &db-replica-url postgresql+asyncpg://globus:globus@db-replica:5432/globus
 x-redis-url: &redis-url redis://redis:6379/0
@@ -89,6 +108,19 @@ services:
       retries: 30
     restart: unless-stopped
 
+  # ЛР7: два незалежні шарди замовлень. Маршрутизацію робить застосунок (app/core/sharding.py).
+  shard-a:
+    <<: *shard
+    volumes:
+      - shard_a_data:/var/lib/postgresql/data
+      - ./db/shard-init.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+
+  shard-b:
+    <<: *shard
+    volumes:
+      - shard_b_data:/var/lib/postgresql/data
+      - ./db/shard-init.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+
   # ЛР4: розподілений кеш, спільний для всіх екземплярів.
   # Це саме кеш, а не сховище: дані на диск не пишуться (--save "" --appendonly no),
   # при перезапуску кеш порожній і наповнюється заново з БД.
@@ -127,6 +159,10 @@ services:
       DATABASE_URL: *db-url
       DATABASE_REPLICA_URL: *db-replica-url
       READ_REPLICA_ENABLED: ${READ_REPLICA_ENABLED:-true}
+      SHARDING_ENABLED: ${SHARDING_ENABLED:-true}
+      SHARDS: ${SHARDS:-shard-a=1,shard-b=2}
+      SHARD_STRATEGY: ${SHARD_STRATEGY:-customer-hash}
+      SAGA_FAULT_INJECTION: ${SAGA_FAULT_INJECTION:-true}   # лише навчальний стенд: заголовок X-Saga-Fault
       INSTANCE_ID: app-1
       REDIS_URL: *redis-url
       ARTIFICIAL_DELAY_MS: ${APP1_DELAY_MS:-0}
@@ -138,6 +174,10 @@ services:
       DATABASE_URL: *db-url
       DATABASE_REPLICA_URL: *db-replica-url
       READ_REPLICA_ENABLED: ${READ_REPLICA_ENABLED:-true}
+      SHARDING_ENABLED: ${SHARDING_ENABLED:-true}
+      SHARDS: ${SHARDS:-shard-a=1,shard-b=2}
+      SHARD_STRATEGY: ${SHARD_STRATEGY:-customer-hash}
+      SAGA_FAULT_INJECTION: ${SAGA_FAULT_INJECTION:-true}   # лише навчальний стенд: заголовок X-Saga-Fault
       INSTANCE_ID: app-2
       REDIS_URL: *redis-url
       ARTIFICIAL_DELAY_MS: ${APP2_DELAY_MS:-0}
@@ -149,6 +189,10 @@ services:
       DATABASE_URL: *db-url
       DATABASE_REPLICA_URL: *db-replica-url
       READ_REPLICA_ENABLED: ${READ_REPLICA_ENABLED:-true}
+      SHARDING_ENABLED: ${SHARDING_ENABLED:-true}
+      SHARDS: ${SHARDS:-shard-a=1,shard-b=2}
+      SHARD_STRATEGY: ${SHARD_STRATEGY:-customer-hash}
+      SAGA_FAULT_INJECTION: ${SAGA_FAULT_INJECTION:-true}   # лише навчальний стенд: заголовок X-Saga-Fault
       INSTANCE_ID: app-3
       REDIS_URL: *redis-url
       ARTIFICIAL_DELAY_MS: ${APP3_DELAY_MS:-0}
@@ -194,6 +238,8 @@ services:
 volumes:
   pgdata:
   pgdata_replica:
+  shard_a_data:
+  shard_b_data:
   pgadmin_data:
 
 networks:

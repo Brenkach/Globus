@@ -17,6 +17,24 @@
       "MaintenanceDB": "globus",
       "Username": "globus",
       "SSLMode": "prefer"
+    },
+    "3": {
+      "Name": "Globus Shard A (orders)",
+      "Group": "Servers",
+      "Host": "shard-a",
+      "Port": 5432,
+      "MaintenanceDB": "globus",
+      "Username": "globus",
+      "SSLMode": "prefer"
+    },
+    "4": {
+      "Name": "Globus Shard B (orders)",
+      "Group": "Servers",
+      "Host": "shard-b",
+      "Port": 5432,
+      "MaintenanceDB": "globus",
+      "Username": "globus",
+      "SSLMode": "prefer"
     }
   }
 }

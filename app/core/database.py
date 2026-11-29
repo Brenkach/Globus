@@ -70,6 +70,7 @@ async def get_session(request: Request) -> AsyncIterator[AsyncSession]:
     503 read_only_mode (замість 500): система працює в режимі «лише читання».
     """
     from app.core.db_routing import DatabaseUnavailableError, is_connection_error, mark
+    from app.core.exceptions import AppError
 
     mark(request, "primary", "write")
     request.state.wrote = True
@@ -77,7 +78,7 @@ async def get_session(request: Request) -> AsyncIterator[AsyncSession]:
         try:
             yield session
         except Exception as exc:
-            if is_connection_error(exc):
+            if not isinstance(exc, AppError) and is_connection_error(exc):
                 raise DatabaseUnavailableError.read_only() from exc
             raise
 

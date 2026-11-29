@@ -20,6 +20,12 @@ services:
   db-replica:
     ports:
       - "5435:5432"
+  shard-a:
+    ports:
+      - "5436:5432"
+  shard-b:
+    ports:
+      - "5437:5432"
   redis:
     ports:
       - "6380:6379"

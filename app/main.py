@@ -4,7 +4,8 @@ import logging
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 import app.models  # noqa: F401  (реєстрація моделей)
-from app.core import cache, db_routing
+from app.core import cache, db_routing, sharding
+from app.core.shard_admin import router as shards_router
 from app.core.config import settings
 from app.core.exceptions import register_exception_handlers
 from app.modules.couriers.router import router as couriers_router
@@ -18,7 +19,7 @@ logging.getLogger("globus").setLevel(logging.INFO)
 
 app = FastAPI(
     title=settings.app_name,
-    version="0.6.0",
+    version="0.7.0",
     description="Globus — високонавантажений сервіс доставки їжі з відстеженням кур'єрів у реальному часі.",
 )
 register_exception_handlers(app)
@@ -50,6 +51,12 @@ async def db_routing_headers(request: Request, call_next):
     replica-down, cache-fill, single-primary...). Запит, повністю обслужений з кешу, заголовків не має.
     """
     response = await call_next(request)
+    shards = getattr(request.state, "shards", None)
+    if shards:
+        # ЛР7: які шарди обслужили запит; fan-out > 1 означає cross-shard запит.
+        response.headers["X-Shard"] = ",".join(shards)
+        response.headers["X-Shard-Fanout"] = str(len(shards))
+        response.headers["X-Shard-Strategy"] = sharding.router.strategy
     node = getattr(request.state, "db_node", None)
     if node:
         response.headers["X-DB-Node"] = node
@@ -66,7 +73,7 @@ async def db_routing_headers(request: Request, call_next):
     return response
 
 
-for r in (customers_router, restaurants_router, menu_router, couriers_router, orders_router):
+for r in (customers_router, restaurants_router, menu_router, couriers_router, orders_router, shards_router):
     app.include_router(r)
 
 
@@ -86,6 +93,9 @@ async def health():
     nodes = await db_routing.node_status()
     body = {"status": "ok" if nodes["mode"] == "read-write" else "degraded", "instance": settings.instance_id,
             "mode": nodes["mode"], "database": nodes["primary"], "replica": nodes["replica"], "cache": cache_state}
+    if sharding.router is not None:
+        # ЛР7: недоступний шард не робить екземпляр «хворим»: замовлення на інших шардах доступні.
+        body["shards"] = await sharding.shard_status()
     return JSONResponse(status_code=503 if nodes["mode"] == "unavailable" else 200, content=body)
 
 

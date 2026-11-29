@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="360" font-family="sans-serif" font-size="12">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="380.0" y="22" text-anchor="middle" font-size="15" font-weight="bold">p99 затримки запису по шардах, мс</text>
+<line x1="60" y1="290.0" x2="740" y2="290.0" stroke="#e5e7eb"/>
+<text x="54" y="294.0" text-anchor="end" fill="#6b7280">0</text>
+<line x1="60" y1="230.0" x2="740" y2="230.0" stroke="#e5e7eb"/>
+<text x="54" y="234.0" text-anchor="end" fill="#6b7280">203</text>
+<line x1="60" y1="170.0" x2="740" y2="170.0" stroke="#e5e7eb"/>
+<text x="54" y="174.0" text-anchor="end" fill="#6b7280">406</text>
+<line x1="60" y1="110.0" x2="740" y2="110.0" stroke="#e5e7eb"/>
+<text x="54" y="114.0" text-anchor="end" fill="#6b7280">609</text>
+<line x1="60" y1="50.0" x2="740" y2="50.0" stroke="#e5e7eb"/>
+<text x="54" y="54.0" text-anchor="end" fill="#6b7280">812</text>
+<rect x="94.0" y="203.3" width="77.3" height="86.7" fill="#3b82f6"/>
+<text x="132.7" y="199.3" text-anchor="middle" font-size="10">293</text>
+<rect x="173.3" y="81.3" width="77.3" height="208.7" fill="#f59e0b"/>
+<text x="212.0" y="77.3" text-anchor="middle" font-size="10">706</text>
+<text x="173.3" y="308" text-anchor="middle">restaurant-mod</text>
+<rect x="320.7" y="144.4" width="77.3" height="145.6" fill="#3b82f6"/>
+<text x="359.3" y="140.4" text-anchor="middle" font-size="10">492</text>
+<rect x="400.0" y="91.3" width="77.3" height="198.7" fill="#f59e0b"/>
+<text x="438.7" y="87.3" text-anchor="middle" font-size="10">672</text>
+<text x="400.0" y="308" text-anchor="middle">customer-mod</text>
+<rect x="547.3" y="135.1" width="77.3" height="154.9" fill="#3b82f6"/>
+<text x="586.0" y="131.1" text-anchor="middle" font-size="10">524</text>
+<rect x="626.7" y="182.9" width="77.3" height="107.1" fill="#f59e0b"/>
+<text x="665.3" y="178.9" text-anchor="middle" font-size="10">362</text>
+<text x="626.7" y="308" text-anchor="middle">customer-hash</text>
+<rect x="60" y="334" width="12" height="12" fill="#3b82f6"/>
+<text x="78" y="344">shard-a</text>
+<rect x="230" y="334" width="12" height="12" fill="#f59e0b"/>
+<text x="248" y="344">shard-b</text>
+</svg>

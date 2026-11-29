@@ -13,6 +13,7 @@
     python load-tests/run_suite.py open              відкрита модель (фіксований RPS), демонстрація Coordinated Omission
     python load-tests/run_suite.py all               усе вищеперелічене + звіт
     python load-tests/run_suite.py replication       ЛР6: Single Primary vs Primary + Replica (Scenario A, без кешу)
+    python load-tests/run_suite.py sharding          ЛР7: 1 шард vs 2 шарди: запис (B), shard-local і fan-out читання (D)
     python load-tests/run_suite.py report            лише побудова звіту з наявних результатів
 
 Корисні опції: --quick (короткий пробний прогін для перевірки конвеєра), --scenarios a,b,c,
@@ -47,20 +48,23 @@ try:  # допоміжні функції з ЛР3 (керування пуло�
 except ImportError as exc:  # pragma: no cover
     sys.exit(f"Не вдалося імпортувати scripts/_lb.py ({exc}). Запускайте з кореня репозиторію Globus.")
 
-SCRIPTS = {"a": "scenario_a_read.js", "b": "scenario_b_write.js", "c": "scenario_c_workflow.js"}
-NAMES = {"a": "scenario_a_read", "b": "scenario_b_write", "c": "scenario_c_workflow"}
+SCRIPTS = {"a": "scenario_a_read.js", "b": "scenario_b_write.js", "c": "scenario_c_workflow.js",
+           "d": "scenario_d_orders.js"}
+NAMES = {"a": "scenario_a_read", "b": "scenario_b_write", "c": "scenario_c_workflow", "d": "scenario_d_orders"}
 COMPOSE_K6 = ["docker", "compose", "-f", "docker-compose.yml", "-f", "docker-compose.loadtest.yml"]
 
 FULL = dict(levels="10,25,50,100,200", stage_s=40, warmup_s=30,
             scale_level="100", scale_stage_s=60, scale_warmup_s=20,
             cache_level="50", cache_stage_s=20, cache_warmup_s=20, cache_keys=1000,
             open_levels="100,200,400,800",
-            repl_levels="10,25,50,100,200", repl_stage_s=30, repl_warmup_s=20)
+            repl_levels="10,25,50,100,200", repl_stage_s=30, repl_warmup_s=20,
+            shard_levels="10,25,50,100,200", shard_stage_s=30, shard_warmup_s=15)
 QUICK = dict(levels="5,10", stage_s=10, warmup_s=5,
              scale_level="10", scale_stage_s=10, scale_warmup_s=5,
              cache_level="10", cache_stage_s=10, cache_warmup_s=5, cache_keys=100,
              open_levels="20,40",
-             repl_levels="5,10", repl_stage_s=10, repl_warmup_s=5)
+             repl_levels="5,10", repl_stage_s=10, repl_warmup_s=5,
+             shard_levels="5,10", shard_stage_s=10, shard_warmup_s=5)
 
 
 # ---------------------------------------------------------------- допоміжне: shell, psql, статистика
@@ -290,8 +294,24 @@ def set_topology(replica: bool, cache: bool, app_cpus: str | None = None) -> Non
     time.sleep(3)
 
 
+SHARD_SERVICES = ("shard-a", "shard-b")
+
+
+def shard_psql(name: str, sql: str) -> str:
+    return sh(["docker", "compose", "exec", "-T", name, "psql", "-U", "globus", "-d", "globus", "-Atc", sql], timeout=120)
+
+
+def cleanup_shards() -> None:
+    """ЛР7: замовлення k6-клієнтів лежать на шардах (в іншій БД, без FK), тож їх видаляємо окремо, за id клієнтів."""
+    ids = psql("SELECT string_agg(id::text, ',') FROM customers WHERE name LIKE 'k6-%'").strip()
+    if ids:
+        for name in SHARD_SERVICES:
+            shard_psql(name, f"DELETE FROM orders WHERE customer_id IN ({ids})")
+
+
 def cleanup_test_data() -> None:
     """Видаляє дані, створені k6 (клієнти й кур'єри з префіксом k6-, їхні замовлення). Демо-дані не чіпає."""
+    cleanup_shards()
     psql("DELETE FROM order_items WHERE order_id IN (SELECT o.id FROM orders o JOIN customers c ON c.id=o.customer_id "
          "WHERE c.name LIKE 'k6-%'); "
          "DELETE FROM orders WHERE customer_id IN (SELECT id FROM customers WHERE name LIKE 'k6-%'); "
@@ -423,6 +443,95 @@ def exp_open(args, prof) -> None:
                  clean=not args.no_clean)
 
 
+def set_shards(spec: str, app_cpus: str | None = None) -> None:
+    """ЛР7: топологія шардів. "shard-a=1" — один вузол (Single Database Node), "shard-a=1,shard-b=2" — кластер.
+    Обидві топології з однаковими вузлами (postgres:16-alpine, SHARD_CPUS на вузол) і чистими шардами."""
+    names = [p.split("=")[0] for p in spec.split(",")]
+    sh(["docker", "compose", "up", "-d", *SHARD_SERVICES], timeout=300, check=True)
+    for name in SHARD_SERVICES:
+        for _ in range(60):
+            if shard_psql(name, "SELECT 1").strip() == "1":
+                break
+            time.sleep(1)
+        shard_psql(name, "TRUNCATE orders CASCADE")
+    for name in SHARD_SERVICES:
+        if name not in names:
+            sh(["docker", "compose", "stop", name], timeout=120)
+    env = {"SHARDING_ENABLED": "true", "SHARDS": spec, "SHARD_STRATEGY": "customer-hash", "CACHE_ENABLED": "true"}
+    if app_cpus:
+        env["APP_CPUS"] = app_cpus
+    run("docker compose up -d --no-deps " + " ".join(SERVERS), extra_env=env)
+    wait_pool(set(SERVERS))
+    deadline = time.time() + 120
+    while time.time() < deadline:   # кожен екземпляр має бачити потрібну кількість шардів
+        info = [http_json("/shards") for _ in range(2 * len(SERVERS))]
+        if all(i and len(i["shards"]) == len(names) for i in info):
+            break
+        time.sleep(1)
+    time.sleep(2)
+
+
+SHARD_RUNS = [("b", "", "запис: 70% POST /orders + 30% геопозиція"),
+              ("d", "local", "shard-local: GET /orders?customer_id"),
+              ("d", "fanout", "cross-shard: GET /orders?restaurant_id")]
+
+
+def exp_sharding(args, prof) -> None:
+    """ЛР7, 2.6: Single Database Node (1 шард) vs Sharded Cluster (2 шарди), однакові вузли і навантаження."""
+    print("\n##### SHARDING: 1 шард vs 2 шарди (customer-hash)")
+    levels = args.levels or prof["shard_levels"]
+    stage_s = args.stage_s or prof["shard_stage_s"]
+    warmup_s = args.warmup_s if args.warmup_s is not None else prof["shard_warmup_s"]
+    for spec, topo in (("shard-a=1", "shard1"), ("shard-a=1,shard-b=2", "shard2")):
+        print(f"\n### Топологія: {spec}")
+        set_shards(spec, app_cpus=args.app_cpus)
+        for sc, query, _ in SHARD_RUNS:
+            label = f"{topo}-{query}" if query else topo
+            run_scenario(sc, label, levels=levels, stage_s=stage_s, warmup_s=warmup_s,
+                         extra_env={"QUERY": query} if query else None,
+                         meta={"shards": spec, "query": query or "write", "app_cpus": args.app_cpus},
+                         clean=not args.no_clean)
+    set_shards("shard-a=1,shard-b=2")
+    summarize_sharding()
+
+
+def summarize_sharding() -> Path:
+    """Single Node vs Sharded Cluster -> results/sharding_perf.md (для README)."""
+    lines: list[str] = []
+    for sc, query, title in SHARD_RUNS:
+        name = NAMES[sc]
+        lab = {t: (f"{t}-{query}" if query else t) for t in ("shard1", "shard2")}
+        runs = {}
+        for t, label in lab.items():
+            f, r = RESULTS / f"{name}__{label}.json", RESULTS / f"{name}__{label}.resources.json"
+            if f.exists():
+                runs[t] = (json.loads(read(f)), json.loads(read(r)) if r.exists() else {})
+        if len(runs) < 2:
+            continue
+        one, two = runs["shard1"], runs["shard2"]
+        lines += [f"#### {title} (`{name}`{', QUERY=' + query if query else ''})", "",
+                  "| VUs | RPS: 1 шард | RPS: 2 шарди | Приріст | p95, мс: 1 / 2 | p99, мс: 1 / 2 | Помилки, %: 1 / 2 | "
+                  "CPU shard-a: 1 / 2 | CPU shard-b | CPU основної БД: 1 / 2 |",
+                  "|---|---|---|---|---|---|---|---|---|---|"]
+        by = {st["stage"]: st for st in two[0]["stages"]}
+        for st in one[0]["stages"]:
+            t2 = by.get(st["stage"])
+            if not t2:
+                continue
+            r1, r2 = one[1].get("stages", {}).get(st["stage"], {}), two[1].get("stages", {}).get(st["stage"], {})
+            cpu = lambda res, svc: res.get("cpu_avg", {}).get(svc, "-")  # noqa: E731
+            gain = (t2["rps"] / st["rps"] - 1) * 100 if st["rps"] else 0
+            lines.append(f"| {st['level']} | {st['rps']:.0f} | {t2['rps']:.0f} | {gain:+.0f}% | {st['p95']:.0f} / {t2['p95']:.0f} | "
+                         f"{st['p99']:.0f} / {t2['p99']:.0f} | {st['error_rate'] * 100:.1f} / {t2['error_rate'] * 100:.1f} | "
+                         f"{cpu(r1, 'shard-a')} / {cpu(r2, 'shard-a')} | {cpu(r2, 'shard-b')} | {cpu(r1, 'db')} / {cpu(r2, 'db')} |")
+        lines += ["", f"Точка насичення: 1 шард — {_saturation(one[0]['stages'])}; 2 шарди — {_saturation(two[0]['stages'])}.", ""]
+    out = ROOT / "results" / "sharding_perf.md"
+    out.parent.mkdir(exist_ok=True)
+    out.write_text("\n".join(lines) + "\n" if lines else "_Немає результатів shard1 / shard2._\n", encoding="utf-8")
+    print(f"\nПорівняльна таблиця: {out}\n" + "\n".join(lines))
+    return out
+
+
 def exp_replication(args, prof) -> None:
     """ЛР6, 2.6: Read Scaling Impact. Однакове навантаження на дві топології СУБД.
 
@@ -509,7 +618,7 @@ def do_report(args) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("command", choices=["check", "baseline", "scale", "cache", "open", "all", "report",
-                                        "replication", "replication-report"])
+                                        "replication", "replication-report", "sharding", "sharding-report"])
     ap.add_argument("--quick", action="store_true", help="короткий пробний прогін")
     ap.add_argument("--scenarios", default="a,b,c")
     ap.add_argument("--scale-scenarios", default="a,b,c", help="які сценарії проганяти в експерименті scale")
@@ -519,7 +628,7 @@ def main() -> None:
     ap.add_argument("--no-clean", "--keep-data", dest="no_clean", action="store_true",
                     help="не видаляти тестові дані (клієнти/кур'єри/замовлення k6) після прогону")
     ap.add_argument("--repl-scenarios", default="a", help="(replication) які сценарії порівнювати")
-    ap.add_argument("--app-cpus", default="1.0", help="(replication) CPU на екземпляр застосунку")
+    ap.add_argument("--app-cpus", default="1.0", help="(replication, sharding) CPU на екземпляр застосунку")
     ap.add_argument("--update-readme", action="store_true", help="(report) вставити звіт у README між маркерами")
     args = ap.parse_args()
     prof = QUICK if args.quick else FULL
@@ -527,6 +636,9 @@ def main() -> None:
 
     if args.command == "report":
         return do_report(args)
+    if args.command == "sharding-report":
+        summarize_sharding()
+        return
     if args.command == "replication-report":
         summarize_replication([x.strip() for x in args.repl_scenarios.split(",")])
         return
@@ -546,6 +658,8 @@ def main() -> None:
             exp_open(args, prof)
         if args.command == "replication":
             exp_replication(args, prof)
+        if args.command == "sharding":
+            exp_sharding(args, prof)
     finally:
         # Повертаємо стенд у стан за замовчуванням: 3 екземпляри, кеш увімкнено.
         try:
