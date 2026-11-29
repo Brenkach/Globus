@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Query, status
 
 from app.core.database import SessionDep
+from app.core.db_routing import ReaderDep
 from app.modules.orders import service
 from app.modules.orders.models import OrderStatus
 from app.modules.orders.schemas import OrderCreate, OrderRead, OrderStatusUpdate
@@ -16,18 +17,21 @@ async def create_order(data: OrderCreate, session: SessionDep):
 
 @router.get("", response_model=list[OrderRead])
 async def list_orders(
-    session: SessionDep,
+    reader: ReaderDep,
     customer_id: int | None = Query(default=None, gt=0),
     status: OrderStatus | None = None,
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
 ):
-    return await service.list_orders(session, customer_id, status, limit, offset)
+    """Історія замовлень: Eventual Consistency (репліка) + Read-Your-Own-Writes."""
+    return await reader.eventual(lambda s: service.list_orders(s, customer_id, status, limit, offset))
 
 
 @router.get("/{order_id}", response_model=OrderRead)
-async def get_order(order_id: int, session: SessionDep):
-    return await service.get_order(session, order_id)
+async def get_order(order_id: int, reader: ReaderDep):
+    """Статус і сума конкретного замовлення: Strong Consistency, лише Primary
+    (підтвердження транзакції, на його основі клієнт і ресторан приймають рішення)."""
+    return await reader.strict(lambda s: service.get_order(s, order_id))
 
 
 @router.patch("/{order_id}/status", response_model=OrderRead)

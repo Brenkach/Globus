@@ -3,12 +3,9 @@ import logging
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
-from sqlalchemy import text
-
 import app.models  # noqa: F401  (реєстрація моделей)
-from app.core import cache
+from app.core import cache, db_routing
 from app.core.config import settings
-from app.core.database import SessionLocal
 from app.core.exceptions import register_exception_handlers
 from app.modules.couriers.router import router as couriers_router
 from app.modules.customers.router import router as customers_router
@@ -21,7 +18,7 @@ logging.getLogger("globus").setLevel(logging.INFO)
 
 app = FastAPI(
     title=settings.app_name,
-    version="0.4.0",
+    version="0.6.0",
     description="Globus — високонавантажений сервіс доставки їжі з відстеженням кур'єрів у реальному часі.",
 )
 register_exception_handlers(app)
@@ -45,6 +42,30 @@ async def add_instance_id(request: Request, call_next):
     return response
 
 
+@app.middleware("http")
+async def db_routing_headers(request: Request, call_next):
+    """ЛР6: показує, з якого вузла БД обслужено запит, і видає cookie для Read-Your-Own-Writes.
+
+    X-DB-Node: primary / replica; X-DB-Route: причина вибору (write, eventual, strict, read-your-writes,
+    replica-down, cache-fill, single-primary...). Запит, повністю обслужений з кешу, заголовків не має.
+    """
+    response = await call_next(request)
+    node = getattr(request.state, "db_node", None)
+    if node:
+        response.headers["X-DB-Node"] = node
+        response.headers["X-DB-Route"] = request.state.db_route
+    if (request.method in db_routing.MUTATING and response.status_code < 400
+            and getattr(request.state, "wrote", False)):
+        lsn = await db_routing.current_primary_lsn()
+        if lsn:
+            # Клієнт отримує позицію WAL свого запису. Поки репліка її не відтворила,
+            # його eventual-читання йдуть на Primary. Стан у клієнта, не в пам'яті сервера.
+            response.set_cookie(db_routing.LSN_COOKIE, db_routing.lsn_to_cookie(lsn), max_age=settings.ryw_cookie_max_age_s,
+                                httponly=True, samesite="lax")
+            response.headers["X-DB-Write-LSN"] = lsn
+    return response
+
+
 for r in (customers_router, restaurants_router, menu_router, couriers_router, orders_router):
     app.include_router(r)
 
@@ -53,25 +74,25 @@ for r in (customers_router, restaurants_router, menu_router, couriers_router, or
 async def health():
     """Readiness-перевірка для балансувальника.
 
-    200: вузол готовий обробляти запити (БД відповідає).
-    503: вузол живий, але деградований (немає зв'язку з БД), тож балансувальник
-    має тимчасово виключити його з пулу.
+    200: вузол може обслуговувати запити. mode=read-write (Primary доступний) або
+         mode=read-only (Primary недоступний, але є репліка: читання працюють, записи дають 503).
+    503: недоступна жодна БД, тож балансувальник виключає вузол з пулу.
 
-    ЛР4: стан кешу показується, але НЕ впливає на код відповіді. Кеш не обов'язковий:
-    без Redis вузол працює напряму з БД. Якби /health падав без Redis, то відмова кешу
-    виключила б з пулу ВСІ вузли одночасно і поклала б увесь сервіс.
+    ЛР4: стан кешу показується, але НЕ впливає на код відповіді.
+    ЛР6: так само недоступність Primary при живій репліці не робить вузол «хворим». Інакше HAProxy
+    виключив би всі екземпляри одночасно, і читання з репліки стали б недоступні.
     """
     cache_state = "ok" if await cache.ping() else "unavailable"
-    try:
-        async with SessionLocal() as session:
-            await asyncio.wait_for(session.execute(text("SELECT 1")), timeout=HEALTH_DB_TIMEOUT_S)
-    except Exception as exc:  # будь-яка проблема з БД означає «не готовий»
-        return JSONResponse(
-            status_code=503,
-            content={"status": "degraded", "instance": settings.instance_id, "database": "unavailable",
-                     "cache": cache_state, "detail": type(exc).__name__},
-        )
-    return {"status": "ok", "instance": settings.instance_id, "database": "ok", "cache": cache_state}
+    nodes = await db_routing.node_status()
+    body = {"status": "ok" if nodes["mode"] == "read-write" else "degraded", "instance": settings.instance_id,
+            "mode": nodes["mode"], "database": nodes["primary"], "replica": nodes["replica"], "cache": cache_state}
+    return JSONResponse(status_code=503 if nodes["mode"] == "unavailable" else 200, content=body)
+
+
+@app.get("/db/replication", tags=["system"])
+async def replication():
+    """ЛР6: стан реплікації: LSN на Primary і репліці, відставання в байтах і секундах, затримка застосування."""
+    return await db_routing.replication_info()
 
 
 @app.get("/cache/stats", tags=["system"])

@@ -23,18 +23,33 @@ x-app: &app
   restart: unless-stopped
 
 x-db-url: &db-url postgresql+asyncpg://globus:globus@db:5432/globus
+x-db-replica-url: &db-replica-url postgresql+asyncpg://globus:globus@db-replica:5432/globus
 x-redis-url: &redis-url redis://redis:6379/0
 
 services:
+  # ЛР6: Primary. Приймає всі записи (INSERT / UPDATE / DELETE / DDL) і передає WAL репліці.
+  # Параметри реплікації задано явно (у PostgreSQL 16 це також значення за замовчуванням):
+  #   wal_level=replica       у WAL пишеться достатньо даних для фізичної репліки;
+  #   max_wal_senders         скільки реплік можуть одночасно отримувати WAL;
+  #   max_slot_wal_keep_size  скільки WAL Primary тримає для відсталої репліки (захист диска, якщо репліка лежить довго);
+  #   synchronous_commit=on + порожній synchronous_standby_names = АСИНХРОННА реплікація:
+  #                           коміт підтверджується клієнту, щойно WAL записано на диск Primary, не чекаючи репліку.
   db:
     image: postgis/postgis:16-3.4
     platform: linux/amd64
+    command: ["postgres",
+              "-c", "wal_level=replica",
+              "-c", "max_wal_senders=10",
+              "-c", "max_replication_slots=10",
+              "-c", "max_slot_wal_keep_size=1GB",
+              "-c", "hba_file=/etc/postgresql/pg_hba.conf"]
     environment:
       POSTGRES_USER: globus
       POSTGRES_PASSWORD: globus
       POSTGRES_DB: globus
     volumes:
       - pgdata:/var/lib/postgresql/data
+      - ./db/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
     networks:
       - backend
     healthcheck:
@@ -42,6 +57,36 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+    restart: unless-stopped
+
+  # ЛР6: Read-Replica (hot standby). Потокова фізична реплікація з Primary через слот replica_1.
+  # Лише читання: будь-який запис відхиляється («cannot execute ... in a read-only transaction»).
+  # Перший запуск сам знімає копію Primary (pg_basebackup), див. db/replica-entrypoint.sh.
+  # Екземпляри НЕ залежать від репліки (немає depends_on): без неї всі читання йдуть на Primary.
+  db-replica:
+    image: postgis/postgis:16-3.4
+    platform: linux/amd64
+    entrypoint: ["/bin/bash", "/usr/local/bin/replica-entrypoint.sh"]
+    environment:
+      PRIMARY_HOST: db
+      PRIMARY_USER: globus
+      PRIMARY_PASSWORD: globus
+      REPLICATION_USER: replicator
+      REPLICATION_PASSWORD: replicator
+      REPLICATION_SLOT: replica_1
+    volumes:
+      - pgdata_replica:/var/lib/postgresql/data
+      - ./db/replica-entrypoint.sh:/usr/local/bin/replica-entrypoint.sh:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U globus -d globus"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
     restart: unless-stopped
 
   # ЛР4: розподілений кеш, спільний для всіх екземплярів.
@@ -80,6 +125,8 @@ services:
     <<: *app
     environment:
       DATABASE_URL: *db-url
+      DATABASE_REPLICA_URL: *db-replica-url
+      READ_REPLICA_ENABLED: ${READ_REPLICA_ENABLED:-true}
       INSTANCE_ID: app-1
       REDIS_URL: *redis-url
       ARTIFICIAL_DELAY_MS: ${APP1_DELAY_MS:-0}
@@ -89,6 +136,8 @@ services:
     <<: *app
     environment:
       DATABASE_URL: *db-url
+      DATABASE_REPLICA_URL: *db-replica-url
+      READ_REPLICA_ENABLED: ${READ_REPLICA_ENABLED:-true}
       INSTANCE_ID: app-2
       REDIS_URL: *redis-url
       ARTIFICIAL_DELAY_MS: ${APP2_DELAY_MS:-0}
@@ -98,6 +147,8 @@ services:
     <<: *app
     environment:
       DATABASE_URL: *db-url
+      DATABASE_REPLICA_URL: *db-replica-url
+      READ_REPLICA_ENABLED: ${READ_REPLICA_ENABLED:-true}
       INSTANCE_ID: app-3
       REDIS_URL: *redis-url
       ARTIFICIAL_DELAY_MS: ${APP3_DELAY_MS:-0}
@@ -142,6 +193,7 @@ services:
 
 volumes:
   pgdata:
+  pgdata_replica:
   pgadmin_data:
 
 networks:

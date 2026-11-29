@@ -1,6 +1,7 @@
 from fastapi import APIRouter, status
 
 from app.core.database import SessionDep
+from app.core.db_routing import ReaderDep
 from app.modules.couriers import service
 from app.modules.couriers.schemas import (
     CourierCreate,
@@ -18,8 +19,10 @@ async def create_courier(data: CourierCreate, session: SessionDep):
 
 
 @router.get("/{courier_id}", response_model=CourierRead)
-async def get_courier(courier_id: int, session: SessionDep):
-    return await service.get_courier(session, courier_id)
+async def get_courier(courier_id: int, reader: ReaderDep):
+    """Позиція кур'єра на карті клієнта: Eventual Consistency (репліка).
+    Сам кур'єр після оновлення позиції бачить свої дані завдяки Read-Your-Own-Writes."""
+    return await reader.eventual(lambda s: service.get_courier(s, courier_id))
 
 
 @router.put("/{courier_id}/location", response_model=CourierRead)

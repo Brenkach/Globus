@@ -1,0 +1,202 @@
+{
+  "scenario": "scenario_a_read",
+  "label": "repl-replica",
+  "mode": "closed",
+  "stage_s": 30,
+  "warmup_s": 20,
+  "windows": {
+    "warmup": [
+      1795961846.21,
+      1795961866.21
+    ],
+    "vu10": [
+      1795961871.21,
+      1795961901.21
+    ],
+    "vu25": [
+      1795961906.21,
+      1795961936.21
+    ],
+    "vu50": [
+      1795961941.21,
+      1795961971.21
+    ],
+    "vu100": [
+      1795961976.21,
+      1795962006.21
+    ],
+    "vu200": [
+      1795962011.21,
+      1795962041.21
+    ]
+  },
+  "stages": {
+    "vu10": {
+      "samples": 7,
+      "cpu_avg": {
+        "app1": 97.2,
+        "app2": 97.1,
+        "app3": 97.4,
+        "db": 2.5,
+        "db-replica": 127.5,
+        "k6": 55.4,
+        "lb": 28.2,
+        "pgadmin": 0.0,
+        "redis": 0.4
+      },
+      "cpu_max": {
+        "app1": 98.5,
+        "app2": 98.9,
+        "app3": 98.8,
+        "db": 14.6,
+        "db-replica": 140.3,
+        "k6": 57.9,
+        "lb": 29.9,
+        "pgadmin": 0.0,
+        "redis": 1.1
+      },
+      "total_cpu_avg": 505.8,
+      "db_conns_max": 4,
+      "db_tx_per_s": 1.3
+    },
+    "vu25": {
+      "samples": 7,
+      "cpu_avg": {
+        "app1": 90.0,
+        "app2": 90.3,
+        "app3": 90.0,
+        "db": 2.6,
+        "db-replica": 375.7,
+        "k6": 37.7,
+        "lb": 17.1,
+        "pgadmin": 0.0,
+        "redis": 0.5
+      },
+      "cpu_max": {
+        "app1": 93.5,
+        "app2": 92.6,
+        "app3": 94.2,
+        "db": 15.5,
+        "db-replica": 424.4,
+        "k6": 43.3,
+        "lb": 19.9,
+        "pgadmin": 0.1,
+        "redis": 1.3
+      },
+      "total_cpu_avg": 703.8,
+      "db_conns_max": 4,
+      "db_tx_per_s": 0.9
+    },
+    "vu50": {
+      "samples": 7,
+      "cpu_avg": {
+        "app1": 94.0,
+        "app2": 93.8,
+        "app3": 93.5,
+        "db": 6.6,
+        "db-replica": 453.7,
+        "k6": 35.8,
+        "lb": 16.7,
+        "pgadmin": 0.1,
+        "redis": 0.4
+      },
+      "cpu_max": {
+        "app1": 96.7,
+        "app2": 95.4,
+        "app3": 98.5,
+        "db": 18.0,
+        "db-replica": 512.0,
+        "k6": 44.1,
+        "lb": 20.6,
+        "pgadmin": 0.2,
+        "redis": 0.8
+      },
+      "total_cpu_avg": 794.6,
+      "db_conns_max": 4,
+      "db_tx_per_s": 1.0
+    },
+    "vu100": {
+      "samples": 7,
+      "cpu_avg": {
+        "app1": 94.5,
+        "app2": 95.0,
+        "app3": 95.4,
+        "db": 3.9,
+        "db-replica": 452.6,
+        "k6": 38.3,
+        "lb": 18.1,
+        "pgadmin": 0.1,
+        "redis": 0.5
+      },
+      "cpu_max": {
+        "app1": 98.7,
+        "app2": 97.4,
+        "app3": 98.3,
+        "db": 17.6,
+        "db-replica": 490.9,
+        "k6": 43.7,
+        "lb": 19.4,
+        "pgadmin": 0.5,
+        "redis": 1.4
+      },
+      "total_cpu_avg": 798.3,
+      "db_conns_max": 4,
+      "db_tx_per_s": 0.9
+    },
+    "vu200": {
+      "samples": 7,
+      "cpu_avg": {
+        "app1": 99.5,
+        "app2": 98.8,
+        "app3": 99.2,
+        "db": 2.5,
+        "db-replica": 263.3,
+        "k6": 52.6,
+        "lb": 23.9,
+        "pgadmin": 0.1,
+        "redis": 0.5
+      },
+      "cpu_max": {
+        "app1": 101.5,
+        "app2": 101.0,
+        "app3": 102.5,
+        "db": 16.4,
+        "db-replica": 348.8,
+        "k6": 59.2,
+        "lb": 28.1,
+        "pgadmin": 0.2,
+        "redis": 1.4
+      },
+      "total_cpu_avg": 640.3,
+      "db_conns_max": 4,
+      "db_tx_per_s": 0.9
+    }
+  },
+  "cache_before": {
+    "status": "ok",
+    "hit": 0,
+    "miss": 0,
+    "bypass": 0,
+    "invalidation": 10,
+    "hit_ratio": null,
+    "used_memory": "1.17M",
+    "maxmemory_policy": "allkeys-lru"
+  },
+  "cache_after": {
+    "status": "ok",
+    "hit": 0,
+    "miss": 0,
+    "bypass": 0,
+    "invalidation": 10,
+    "hit_ratio": null,
+    "used_memory": "1.17M",
+    "maxmemory_policy": "allkeys-lru"
+  },
+  "config": {
+    "instances": 3,
+    "cache": false,
+    "replica": true,
+    "app_cpus": "1.0"
+  },
+  "sample_interval_s": 3.0
+}

@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Query, Response, status
 
 from app.core.database import SessionDep
+from app.core.db_routing import ReaderDep
 from app.core.exceptions import AppError
 from app.modules.restaurants import service
 from app.modules.restaurants.schemas import (
@@ -24,7 +25,7 @@ async def create_restaurant(data: RestaurantCreate, session: SessionDep):
 
 @router.get("", response_model=list[RestaurantListItem])
 async def list_restaurants(
-    session: SessionDep,
+    reader: ReaderDep,
     response: Response,
     lat: float | None = Query(default=None, ge=-90, le=90),
     lng: float | None = Query(default=None, ge=-180, le=180),
@@ -36,16 +37,16 @@ async def list_restaurants(
     if (lat is None) != (lng is None):
         raise AppError("Both lat and lng must be provided for geo search")
     if lat is not None and lng is not None:
-        data, cache_status = await service.find_nearby_cached(session, lat, lng, radius_m, limit)
+        data, cache_status = await service.find_nearby_cached(reader, lat, lng, radius_m, limit)
         response.headers["X-Cache"] = cache_status
         return data
-    # Звичайний список (адмінський, з пагінацією) не кешується: читається рідко.
-    return await service.list_restaurants(session, limit, offset)
+    # Звичайний список (з пагінацією) не кешується. Eventual Consistency: читається з репліки.
+    return await reader.eventual(lambda s: service.list_restaurants(s, limit, offset))
 
 
 @router.get("/{restaurant_id}", response_model=RestaurantRead)
-async def get_restaurant(restaurant_id: int, session: SessionDep, response: Response):
-    data, cache_status = await service.get_restaurant_cached(session, restaurant_id)
+async def get_restaurant(restaurant_id: int, reader: ReaderDep, response: Response):
+    data, cache_status = await service.get_restaurant_cached(reader, restaurant_id)
     response.headers["X-Cache"] = cache_status
     return data
 
@@ -63,9 +64,9 @@ async def add_menu_item(restaurant_id: int, data: MenuItemCreate, session: Sessi
 
 
 @router.get("/{restaurant_id}/menu", response_model=list[MenuItemRead])
-async def get_menu(restaurant_id: int, session: SessionDep, response: Response, only_available: bool = True):
+async def get_menu(restaurant_id: int, reader: ReaderDep, response: Response, only_available: bool = True):
     """Меню ресторану. Кешується (Cache-Aside); джерело відповіді в заголовку X-Cache."""
-    data, cache_status = await service.get_menu_cached(session, restaurant_id, only_available)
+    data, cache_status = await service.get_menu_cached(reader, restaurant_id, only_available)
     response.headers["X-Cache"] = cache_status
     return data
 

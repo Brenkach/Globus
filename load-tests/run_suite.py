@@ -12,6 +12,7 @@
     python load-tests/run_suite.py cache             кеш: Disabled / Cold / Warm
     python load-tests/run_suite.py open              відкрита модель (фіксований RPS), демонстрація Coordinated Omission
     python load-tests/run_suite.py all               усе вищеперелічене + звіт
+    python load-tests/run_suite.py replication       ЛР6: Single Primary vs Primary + Replica (Scenario A, без кешу)
     python load-tests/run_suite.py report            лише побудова звіту з наявних результатів
 
 Корисні опції: --quick (короткий пробний прогін для перевірки конвеєра), --scenarios a,b,c,
@@ -53,11 +54,13 @@ COMPOSE_K6 = ["docker", "compose", "-f", "docker-compose.yml", "-f", "docker-com
 FULL = dict(levels="10,25,50,100,200", stage_s=40, warmup_s=30,
             scale_level="100", scale_stage_s=60, scale_warmup_s=20,
             cache_level="50", cache_stage_s=20, cache_warmup_s=20, cache_keys=1000,
-            open_levels="100,200,400,800")
+            open_levels="100,200,400,800",
+            repl_levels="10,25,50,100,200", repl_stage_s=30, repl_warmup_s=20)
 QUICK = dict(levels="5,10", stage_s=10, warmup_s=5,
              scale_level="10", scale_stage_s=10, scale_warmup_s=5,
              cache_level="10", cache_stage_s=10, cache_warmup_s=5, cache_keys=100,
-             open_levels="20,40")
+             open_levels="20,40",
+             repl_levels="5,10", repl_stage_s=10, repl_warmup_s=5)
 
 
 # ---------------------------------------------------------------- допоміжне: shell, psql, статистика
@@ -264,6 +267,29 @@ def set_cache(enabled: bool) -> None:
     time.sleep(3)
 
 
+def set_topology(replica: bool, cache: bool, app_cpus: str | None = None) -> None:
+    """ЛР6: перестворює екземпляри з READ_REPLICA_ENABLED і CACHE_ENABLED (підставляються в docker-compose.yml).
+
+    Single Primary: репліку зупинено, усі читання йдуть на Primary.
+    Primary + Replica: репліка працює, eventual-читання йдуть на неї.
+    """
+    if replica:
+        sh(["docker", "compose", "up", "-d", "db-replica"], timeout=300, check=True)
+        deadline = time.time() + 120
+        while time.time() < deadline and "t" not in sh(
+                ["docker", "compose", "exec", "-T", "db-replica", "psql", "-U", "globus", "-d", "globus", "-Atc",
+                 "SELECT pg_is_in_recovery()"], timeout=30):
+            time.sleep(2)
+    else:
+        sh(["docker", "compose", "stop", "db-replica"], timeout=120)
+    env = {"READ_REPLICA_ENABLED": "true" if replica else "false", "CACHE_ENABLED": "true" if cache else "false"}
+    if app_cpus:
+        env["APP_CPUS"] = app_cpus
+    run("docker compose up -d --no-deps " + " ".join(SERVERS), extra_env=env)
+    wait_pool(set(SERVERS))
+    time.sleep(3)
+
+
 def cleanup_test_data() -> None:
     """Видаляє дані, створені k6 (клієнти й кур'єри з префіксом k6-, їхні замовлення). Демо-дані не чіпає."""
     psql("DELETE FROM order_items WHERE order_id IN (SELECT o.id FROM orders o JOIN customers c ON c.id=o.customer_id "
@@ -397,6 +423,84 @@ def exp_open(args, prof) -> None:
                  clean=not args.no_clean)
 
 
+def exp_replication(args, prof) -> None:
+    """ЛР6, 2.6: Read Scaling Impact. Однакове навантаження на дві топології СУБД.
+
+    Кеш вимкнено: інакше читання обслуговує Redis і БД майже не працює (ЛР4/ЛР5), а вимірювати треба саме БД.
+    APP_CPUS піднято (за замовчуванням 1.0 на екземпляр), щоб обмеженням був шар даних, а не CPU застосунку;
+    в обох топологіях він однаковий, тож порівняння чесне.
+    """
+    print("\n##### READ SCALING IMPACT: Single Primary vs Primary + Replica (кеш вимкнено)")
+    levels = args.levels or prof["repl_levels"]
+    stage_s = args.stage_s or prof["repl_stage_s"]
+    warmup_s = args.warmup_s if args.warmup_s is not None else prof["repl_warmup_s"]
+    scen = [x.strip() for x in args.repl_scenarios.split(",") if x.strip() in SCRIPTS]
+    for replica, label in ((False, "repl-single"), (True, "repl-replica")):
+        print(f"\n### Топологія: {'Primary + Replica' if replica else 'Single Primary'}")
+        set_topology(replica=replica, cache=False, app_cpus=args.app_cpus)
+        for sc in scen:
+            run_scenario(sc, label, levels=levels, stage_s=stage_s, warmup_s=warmup_s,
+                         meta={"instances": 3, "cache": False, "replica": replica, "app_cpus": args.app_cpus},
+                         clean=not args.no_clean, flush=False)
+    set_topology(replica=True, cache=True)
+    summarize_replication(scen)
+
+
+def _saturation(stages: list[dict]) -> str:
+    """Точка насичення: найменший рівень, на якому RPS >= 95% від піку (далі ріст навантаження дає лише затримку)."""
+    if not stages:
+        return "-"
+    peak = max(st["rps"] for st in stages)
+    for st in stages:
+        if st["rps"] >= 0.95 * peak:
+            return f"{st['level']} VUs (~{peak:.0f} RPS)"
+    return "-"
+
+
+def summarize_replication(scen: list[str] | None = None) -> Path:
+    """Порівняльна таблиця Single Primary vs Primary + Replica -> results/replication_perf.md (для README)."""
+    lines: list[str] = []
+    for sc in scen or ["a"]:
+        name = NAMES[sc]
+        runs = {}
+        for label in ("repl-single", "repl-replica"):
+            f = RESULTS / f"{name}__{label}.json"
+            r = RESULTS / f"{name}__{label}.resources.json"
+            if f.exists():
+                runs[label] = (json.loads(read(f)), json.loads(read(r)) if r.exists() else {})
+        if len(runs) < 2:
+            continue
+        single, repl = runs["repl-single"], runs["repl-replica"]
+        lines += [f"#### {name}", "",
+                  "| VUs | RPS: Single | RPS: +Replica | Приріст | p95, мс: Single / +Replica | "
+                  "p99, мс: Single / +Replica | Помилки, %: Single / +Replica | CPU Primary, %: Single / +Replica | "
+                  "CPU Replica, % | Транзакцій/с на Primary: Single / +Replica |",
+                  "|---|---|---|---|---|---|---|---|---|---|"]
+        by_level = {st["stage"]: st for st in repl[0]["stages"]}
+        for st in single[0]["stages"]:
+            rp = by_level.get(st["stage"])
+            if not rp:
+                continue
+            rs_s = single[1].get("stages", {}).get(st["stage"], {})
+            rs_r = repl[1].get("stages", {}).get(st["stage"], {})
+            cpu = lambda res, svc: res.get("cpu_avg", {}).get(svc, "-")  # noqa: E731
+            gain = (rp["rps"] / st["rps"] - 1) * 100 if st["rps"] else 0
+            lines.append(
+                f"| {st['level']} | {st['rps']:.0f} | {rp['rps']:.0f} | {gain:+.0f}% | {st['p95']:.0f} / {rp['p95']:.0f} | "
+                f"{st['p99']:.0f} / {rp['p99']:.0f} | {st['error_rate'] * 100:.1f} / {rp['error_rate'] * 100:.1f} | "
+                f"{cpu(rs_s, 'db')} / {cpu(rs_r, 'db')} | {cpu(rs_r, 'db-replica')} | "
+                f"{rs_s.get('db_tx_per_s', '-')} / {rs_r.get('db_tx_per_s', '-')} |")
+        lines += ["", f"Точка насичення: Single Primary — {_saturation(single[0]['stages'])}; "
+                      f"Primary + Replica — {_saturation(repl[0]['stages'])}.", ""]
+    out_dir = ROOT / "results"
+    out_dir.mkdir(exist_ok=True)
+    path = out_dir / "replication_perf.md"
+    path.write_text("\n".join(lines) + "\n" if lines else "_Немає результатів repl-single / repl-replica._\n",
+                    encoding="utf-8")
+    print(f"\nПорівняльна таблиця: {path}\n" + "\n".join(lines))
+    return path
+
+
 def do_report(args) -> None:
     import report  # noqa: WPS433
     report.main(["--update-readme"] if args.update_readme else [])
@@ -404,7 +508,8 @@ def do_report(args) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=["check", "baseline", "scale", "cache", "open", "all", "report"])
+    ap.add_argument("command", choices=["check", "baseline", "scale", "cache", "open", "all", "report",
+                                        "replication", "replication-report"])
     ap.add_argument("--quick", action="store_true", help="короткий пробний прогін")
     ap.add_argument("--scenarios", default="a,b,c")
     ap.add_argument("--scale-scenarios", default="a,b,c", help="які сценарії проганяти в експерименті scale")
@@ -413,6 +518,8 @@ def main() -> None:
     ap.add_argument("--warmup-s", type=int, default=None)
     ap.add_argument("--no-clean", "--keep-data", dest="no_clean", action="store_true",
                     help="не видаляти тестові дані (клієнти/кур'єри/замовлення k6) після прогону")
+    ap.add_argument("--repl-scenarios", default="a", help="(replication) які сценарії порівнювати")
+    ap.add_argument("--app-cpus", default="1.0", help="(replication) CPU на екземпляр застосунку")
     ap.add_argument("--update-readme", action="store_true", help="(report) вставити звіт у README між маркерами")
     args = ap.parse_args()
     prof = QUICK if args.quick else FULL
@@ -420,6 +527,9 @@ def main() -> None:
 
     if args.command == "report":
         return do_report(args)
+    if args.command == "replication-report":
+        summarize_replication([x.strip() for x in args.repl_scenarios.split(",")])
+        return
     if not check_env():
         sys.exit("\nСередовище не готове (див. вище).")
     if args.command == "check":
@@ -434,6 +544,8 @@ def main() -> None:
             exp_cache(args, prof)
         if args.command in ("open", "all"):
             exp_open(args, prof)
+        if args.command == "replication":
+            exp_replication(args, prof)
     finally:
         # Повертаємо стенд у стан за замовчуванням: 3 екземпляри, кеш увімкнено.
         try:

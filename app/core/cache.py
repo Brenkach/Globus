@@ -89,10 +89,17 @@ async def _count(field: str, n: int = 1) -> None:
         pass
 
 
-async def cache_aside(key: str, ttl: int, loader: Callable[[], Awaitable[Any]]) -> tuple[Any, str]:
-    """Повертає (дані, статус), де статус: HIT, MISS або BYPASS."""
+async def cache_aside(key: str, ttl: int, loader: Callable[[], Awaitable[Any]],
+                      bypass_loader: Callable[[], Awaitable[Any]] | None = None) -> tuple[Any, str]:
+    """Повертає (дані, статус), де статус: HIT, MISS або BYPASS.
+
+    ЛР6: loader заповнює кеш і читає з Primary (кеш не можна заповнювати з репліки, що відстає);
+    bypass_loader використовується, коли кешу немає (вимкнений або Redis недоступний):
+    тоді результат ніде не зберігається, і читання можна віддати репліці.
+    """
+    bypass_loader = bypass_loader or loader
     if not _available():
-        return await loader(), BYPASS
+        return await bypass_loader(), BYPASS
 
     try:
         cached = await redis_client.get(key)
@@ -126,7 +133,7 @@ async def cache_aside(key: str, ttl: int, loader: Callable[[], Awaitable[Any]]) 
     except RedisError as exc:
         _trip(exc)
         await _count("bypass")
-        return await loader(), BYPASS
+        return await bypass_loader(), BYPASS
 
     try:
         data = await loader()   # винятки бізнес-логіки (404 тощо) не кешуються і летять далі

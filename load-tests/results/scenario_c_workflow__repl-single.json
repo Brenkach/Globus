@@ -1,0 +1,128 @@
+{
+  "scenario": "scenario_c_workflow",
+  "label": "repl-single",
+  "mode": "closed",
+  "unit": "VUs",
+  "stage_s": 30,
+  "warmup_s": 20,
+  "gap_s": 5,
+  "seed": 42,
+  "think_ms": 0,
+  "stages": [
+    {
+      "stage": "vu10",
+      "level": 10,
+      "requests": 32400,
+      "rps": 1080,
+      "avg": 9.16,
+      "p50": 8.34,
+      "p90": 13.88,
+      "p95": 16.34,
+      "p99": 39.55,
+      "max": 86.58,
+      "error_rate": 0,
+      "extra": {
+        "cache_hit": 0,
+        "cache_miss": 0,
+        "cache_bypass": 6480,
+        "no_courier": 0,
+        "workflows_completed": 3240,
+        "workflow_ms_p50": 86,
+        "workflow_ms_p95": 134,
+        "workflow_ms_p99": 192
+      }
+    },
+    {
+      "stage": "vu25",
+      "level": 25,
+      "requests": 24310,
+      "rps": 810.33,
+      "avg": 30.87,
+      "p50": 21.68,
+      "p90": 60.09,
+      "p95": 90.1,
+      "p99": 190.89,
+      "max": 518.29,
+      "error_rate": 0,
+      "extra": {
+        "cache_hit": 0,
+        "cache_miss": 0,
+        "cache_bypass": 4862,
+        "no_courier": 0,
+        "workflows_completed": 2431,
+        "workflow_ms_p50": 283,
+        "workflow_ms_p95": 529,
+        "workflow_ms_p99": 653.6
+      }
+    },
+    {
+      "stage": "vu50",
+      "level": 50,
+      "requests": 23620,
+      "rps": 787.33,
+      "avg": 63.89,
+      "p50": 42.95,
+      "p90": 139.3,
+      "p95": 180.18,
+      "p99": 305.95,
+      "max": 616.96,
+      "error_rate": 0,
+      "extra": {
+        "cache_hit": 0,
+        "cache_miss": 0,
+        "cache_bypass": 4724,
+        "no_courier": 0,
+        "workflows_completed": 2362,
+        "workflow_ms_p50": 622,
+        "workflow_ms_p95": 980.95,
+        "workflow_ms_p99": 1204.39
+      }
+    },
+    {
+      "stage": "vu100",
+      "level": 100,
+      "requests": 26830,
+      "rps": 894.33,
+      "avg": 113.15,
+      "p50": 72.9,
+      "p90": 265.22,
+      "p95": 361.81,
+      "p99": 588.2,
+      "max": 1396.21,
+      "error_rate": 0,
+      "extra": {
+        "cache_hit": 0,
+        "cache_miss": 0,
+        "cache_bypass": 5366,
+        "no_courier": 0,
+        "workflows_completed": 2683,
+        "workflow_ms_p50": 1102,
+        "workflow_ms_p95": 1849.9,
+        "workflow_ms_p99": 2180.08
+      }
+    },
+    {
+      "stage": "vu200",
+      "level": 200,
+      "requests": 28200,
+      "rps": 940,
+      "avg": 216.53,
+      "p50": 101.37,
+      "p90": 570.92,
+      "p95": 823.3,
+      "p99": 1367.54,
+      "max": 4414.29,
+      "error_rate": 0,
+      "extra": {
+        "cache_hit": 0,
+        "cache_miss": 0,
+        "cache_bypass": 5640,
+        "no_courier": 0,
+        "workflows_completed": 2820,
+        "workflow_ms_p50": 2029,
+        "workflow_ms_p95": 3933.15,
+        "workflow_ms_p99": 4907.86
+      }
+    }
+  ]
+}

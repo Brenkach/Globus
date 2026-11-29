@@ -282,3 +282,36 @@ def save_results(name: str, markdown: str) -> Path:
     path = RESULTS_DIR / f"{name}.md"
     path.write_text(markdown, encoding="utf-8")
     return path
+
+
+# ---------------------------------------------------------------- ЛР6: SQL на вузлах БД
+
+PRIMARY_PSQL = os.environ.get("PRIMARY_PSQL", "docker compose exec -T db psql -U globus -d globus -Atc")
+REPLICA_PSQL = os.environ.get("REPLICA_PSQL", "docker compose exec -T db-replica psql -U globus -d globus -Atc")
+
+
+def primary_sql(sql: str) -> str:
+    return subprocess.run(shlex.split(PRIMARY_PSQL) + [sql], cwd=ROOT, capture_output=True, text=True,
+                          encoding="utf-8", errors="replace").stdout.strip()
+
+
+def replica_sql(sql: str) -> str:
+    return subprocess.run(shlex.split(REPLICA_PSQL) + [sql], cwd=ROOT, capture_output=True, text=True,
+                          encoding="utf-8", errors="replace").stdout.strip()
+
+
+def replica_sql_error(sql: str) -> str:
+    """Текст помилки, з якою репліка відхилила запит (порожньо, якщо прийняла)."""
+    out = subprocess.run(shlex.split(REPLICA_PSQL) + [sql], cwd=ROOT, capture_output=True, text=True,
+                         encoding="utf-8", errors="replace")
+    return next((ln.strip() for ln in out.stderr.splitlines() if "ERROR" in ln), "")
+
+
+def set_replica_delay(seconds: float) -> None:
+    """Синтетична затримка реплікації: репліка застосовує WAL не раніше ніж через N секунд після коміту.
+    ALTER SYSTEM працює і на standby; pg_reload_conf() застосовує без перезапуску."""
+    for sql in (f"ALTER SYSTEM SET recovery_min_apply_delay = '{int(seconds * 1000)}ms'", "SELECT pg_reload_conf()"):
+        out = subprocess.run(shlex.split(REPLICA_PSQL) + [sql], cwd=ROOT, capture_output=True, text=True,
+                             encoding="utf-8", errors="replace")
+        if out.returncode != 0:
+            raise RuntimeError(f"Не вдалося виконати на репліці: {sql}\n{out.stderr.strip()}")
