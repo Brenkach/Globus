@@ -1,0 +1,191 @@
+{
+  "scenario": "scenario_c_workflow",
+  "label": "baseline",
+  "mode": "closed",
+  "stage_s": 40,
+  "warmup_s": 30,
+  "windows": {
+    "warmup": [
+      1794393969.4,
+      1794393999.4
+    ],
+    "vu10": [
+      1794394004.4,
+      1794394044.4
+    ],
+    "vu25": [
+      1794394049.4,
+      1794394089.4
+    ],
+    "vu50": [
+      1794394094.4,
+      1794394134.4
+    ],
+    "vu100": [
+      1794394139.4,
+      1794394179.4
+    ],
+    "vu200": [
+      1794394184.39,
+      1794394224.39
+    ]
+  },
+  "stages": {
+    "vu10": {
+      "samples": 10,
+      "cpu_avg": {
+        "app1": 40.5,
+        "app2": 43.7,
+        "app3": 44.8,
+        "db": 17.9,
+        "k6": 15.9,
+        "lb": 6.2,
+        "pgadmin": 0.0,
+        "redis": 2.0
+      },
+      "cpu_max": {
+        "app1": 50.2,
+        "app2": 48.8,
+        "app3": 48.4,
+        "db": 21.6,
+        "k6": 26.1,
+        "lb": 8.4,
+        "pgadmin": 0.0,
+        "redis": 4.3
+      },
+      "total_cpu_avg": 171.0,
+      "db_conns_max": 31,
+      "db_tx_per_s": 457.4
+    },
+    "vu25": {
+      "samples": 9,
+      "cpu_avg": {
+        "app1": 41.4,
+        "app2": 41.6,
+        "app3": 39.9,
+        "db": 23.3,
+        "k6": 13.4,
+        "lb": 4.9,
+        "pgadmin": 0.0,
+        "redis": 2.0
+      },
+      "cpu_max": {
+        "app1": 52.8,
+        "app2": 48.7,
+        "app3": 48.0,
+        "db": 36.7,
+        "k6": 23.9,
+        "lb": 8.0,
+        "pgadmin": 0.0,
+        "redis": 4.4
+      },
+      "total_cpu_avg": 166.6,
+      "db_conns_max": 36,
+      "db_tx_per_s": 420.2
+    },
+    "vu50": {
+      "samples": 10,
+      "cpu_avg": {
+        "app1": 45.3,
+        "app2": 43.8,
+        "app3": 42.5,
+        "db": 23.9,
+        "k6": 13.7,
+        "lb": 6.6,
+        "pgadmin": 0.0,
+        "redis": 1.7
+      },
+      "cpu_max": {
+        "app1": 50.8,
+        "app2": 49.7,
+        "app3": 50.3,
+        "db": 36.2,
+        "k6": 20.9,
+        "lb": 7.8,
+        "pgadmin": 0.0,
+        "redis": 4.5
+      },
+      "total_cpu_avg": 177.6,
+      "db_conns_max": 41,
+      "db_tx_per_s": 442.0
+    },
+    "vu100": {
+      "samples": 9,
+      "cpu_avg": {
+        "app1": 47.5,
+        "app2": 47.4,
+        "app3": 45.4,
+        "db": 29.4,
+        "k6": 16.2,
+        "lb": 6.8,
+        "pgadmin": 0.0,
+        "redis": 1.5
+      },
+      "cpu_max": {
+        "app1": 49.5,
+        "app2": 49.9,
+        "app3": 50.7,
+        "db": 36.1,
+        "k6": 28.6,
+        "lb": 8.1,
+        "pgadmin": 0.0,
+        "redis": 4.2
+      },
+      "total_cpu_avg": 194.2,
+      "db_conns_max": 46,
+      "db_tx_per_s": 475.4
+    },
+    "vu200": {
+      "samples": 10,
+      "cpu_avg": {
+        "app1": 48.4,
+        "app2": 46.8,
+        "app3": 47.5,
+        "db": 29.3,
+        "k6": 15.4,
+        "lb": 7.0,
+        "pgadmin": 0.0,
+        "redis": 2.1
+      },
+      "cpu_max": {
+        "app1": 50.9,
+        "app2": 49.4,
+        "app3": 51.1,
+        "db": 46.4,
+        "k6": 28.0,
+        "lb": 8.2,
+        "pgadmin": 0.0,
+        "redis": 4.4
+      },
+      "total_cpu_avg": 196.5,
+      "db_conns_max": 46,
+      "db_tx_per_s": 478.4
+    }
+  },
+  "cache_before": {
+    "status": "ok",
+    "hit": 0,
+    "miss": 0,
+    "bypass": 0,
+    "invalidation": 0,
+    "hit_ratio": null,
+    "used_memory": "1.71M",
+    "maxmemory_policy": "allkeys-lru"
+  },
+  "cache_after": {
+    "status": "ok",
+    "hit": 11617,
+    "miss": 61,
+    "bypass": 7,
+    "invalidation": 0,
+    "hit_ratio": 0.995,
+    "used_memory": "1.73M",
+    "maxmemory_policy": "allkeys-lru"
+  },
+  "config": {
+    "instances": 3,
+    "cache": true,
+    "algorithm": "roundrobin"
+  },
+  "sample_interval_s": 3.0
+}

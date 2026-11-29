@@ -1,0 +1,69 @@
+{
+  "scenario": "scenario_a_read",
+  "label": "scale-2",
+  "mode": "closed",
+  "stage_s": 60,
+  "warmup_s": 20,
+  "windows": {
+    "warmup": [
+      1794394545.98,
+      1794394565.98
+    ],
+    "vu100": [
+      1794394570.98,
+      1794394630.98
+    ]
+  },
+  "stages": {
+    "vu100": {
+      "samples": 14,
+      "cpu_avg": {
+        "app1": 49.1,
+        "app2": 47.9,
+        "db": 1.6,
+        "k6": 23.2,
+        "lb": 11.9,
+        "pgadmin": 0.0,
+        "redis": 6.5
+      },
+      "cpu_max": {
+        "app1": 50.4,
+        "app2": 50.6,
+        "db": 7.9,
+        "k6": 29.1,
+        "lb": 14.1,
+        "pgadmin": 0.1,
+        "redis": 9.6
+      },
+      "total_cpu_avg": 140.2,
+      "db_conns_max": 21,
+      "db_tx_per_s": 10.7
+    }
+  },
+  "cache_before": {
+    "status": "ok",
+    "hit": 0,
+    "miss": 0,
+    "bypass": 0,
+    "invalidation": 0,
+    "hit_ratio": null,
+    "used_memory": "1.36M",
+    "maxmemory_policy": "allkeys-lru"
+  },
+  "cache_after": {
+    "status": "ok",
+    "hit": 45246,
+    "miss": 420,
+    "bypass": 0,
+    "invalidation": 0,
+    "hit_ratio": 0.991,
+    "used_memory": "2.87M",
+    "maxmemory_policy": "allkeys-lru"
+  },
+  "config": {
+    "instances": 2,
+    "cache": true,
+    "algorithm": "roundrobin"
+  },
+  "sample_interval_s": 3.0
+}

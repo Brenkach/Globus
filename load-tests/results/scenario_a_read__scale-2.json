@@ -1,0 +1,31 @@
+{
+  "scenario": "scenario_a_read",
+  "label": "scale-2",
+  "mode": "closed",
+  "unit": "VUs",
+  "stage_s": 60,
+  "warmup_s": 20,
+  "gap_s": 5,
+  "seed": 42,
+  "think_ms": 0,
+  "stages": [
+    {
+      "stage": "vu100",
+      "level": 100,
+      "requests": 34849,
+      "rps": 580.82,
+      "avg": 172.38,
+      "p50": 191.78,
+      "p90": 333.14,
+      "p95": 395.3,
+      "p99": 620.28,
+      "max": 1382.73,
+      "error_rate": 0,
+      "extra": {
+        "cache_hit": 34649,
+        "cache_miss": 200,
+        "cache_bypass": 0
+      }
+    }
+  ]
+}

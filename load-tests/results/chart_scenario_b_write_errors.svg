@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="380" viewBox="0 0 720 380" font-family="Arial, Helvetica, sans-serif" font-size="12">
+<rect width="720" height="380" fill="white"/>
+<text x="360.0" y="24" text-anchor="middle" font-size="15" font-weight="bold">B: Error rate (%)</text>
+<line x1="72" y1="322.0" x2="570" y2="322.0" stroke="#e5e7eb"/>
+<text x="64" y="326.0" text-anchor="end" fill="#374151">0</text>
+<line x1="72" y1="266.8" x2="570" y2="266.8" stroke="#e5e7eb"/>
+<text x="64" y="270.8" text-anchor="end" fill="#374151">0.224</text>
+<line x1="72" y1="211.6" x2="570" y2="211.6" stroke="#e5e7eb"/>
+<text x="64" y="215.6" text-anchor="end" fill="#374151">0.448</text>
+<line x1="72" y1="156.4" x2="570" y2="156.4" stroke="#e5e7eb"/>
+<text x="64" y="160.4" text-anchor="end" fill="#374151">0.672</text>
+<line x1="72" y1="101.2" x2="570" y2="101.2" stroke="#e5e7eb"/>
+<text x="64" y="105.2" text-anchor="end" fill="#374151">0.896</text>
+<line x1="72" y1="46.0" x2="570" y2="46.0" stroke="#e5e7eb"/>
+<text x="64" y="50.0" text-anchor="end" fill="#374151">1.12</text>
+<text x="72.0" y="342" text-anchor="middle" fill="#374151">10</text>
+<text x="196.5" y="342" text-anchor="middle" fill="#374151">25</text>
+<text x="321.0" y="342" text-anchor="middle" fill="#374151">50</text>
+<text x="445.5" y="342" text-anchor="middle" fill="#374151">100</text>
+<text x="570.0" y="342" text-anchor="middle" fill="#374151">200</text>
+<line x1="72" y1="46" x2="72" y2="322" stroke="#6b7280"/>
+<line x1="72" y1="322" x2="570" y2="322" stroke="#6b7280"/>
+<text x="321.0" y="366" text-anchor="middle" fill="#374151">VUs</text>
+<text x="18" y="184.0" text-anchor="middle" fill="#374151" transform="rotate(-90 18 184.0)">%</text>
+<polyline points="72.0,322.0 196.5,322.0 321.0,322.0 445.5,322.0 570.0,322.0" fill="none" stroke="#2563eb" stroke-width="2.2"/>
+<circle cx="72.0" cy="322.0" r="3.6" fill="#2563eb"/>
+<circle cx="196.5" cy="322.0" r="3.6" fill="#2563eb"/>
+<circle cx="321.0" cy="322.0" r="3.6" fill="#2563eb"/>
+<circle cx="445.5" cy="322.0" r="3.6" fill="#2563eb"/>
+<circle cx="570.0" cy="322.0" r="3.6" fill="#2563eb"/>
+<line x1="586" y1="60" x2="610" y2="60" stroke="#2563eb" stroke-width="2.2"/>
+<text x="616" y="64" fill="#111827">error %</text>
+</svg>

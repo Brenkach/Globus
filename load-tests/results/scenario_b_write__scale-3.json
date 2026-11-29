@@ -1,0 +1,27 @@
+{
+  "scenario": "scenario_b_write",
+  "label": "scale-3",
+  "mode": "closed",
+  "unit": "VUs",
+  "stage_s": 60,
+  "warmup_s": 20,
+  "gap_s": 5,
+  "seed": 42,
+  "think_ms": 0,
+  "stages": [
+    {
+      "stage": "vu100",
+      "level": 100,
+      "requests": 10697,
+      "rps": 178.28,
+      "avg": 562.04,
+      "p50": 378.96,
+      "p90": 1281.69,
+      "p95": 1866.7,
+      "p99": 3393.28,
+      "max": 8597.44,
+      "error_rate": 0,
+      "extra": {}
+    }
+  ]
+}
