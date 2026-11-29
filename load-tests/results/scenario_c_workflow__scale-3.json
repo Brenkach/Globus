@@ -1,0 +1,36 @@
+{
+  "scenario": "scenario_c_workflow",
+  "label": "scale-3",
+  "mode": "closed",
+  "unit": "VUs",
+  "stage_s": 60,
+  "warmup_s": 20,
+  "gap_s": 5,
+  "seed": 42,
+  "think_ms": 0,
+  "stages": [
+    {
+      "stage": "vu100",
+      "level": 100,
+      "requests": 15260,
+      "rps": 254.33,
+      "avg": 400.4,
+      "p50": 279.46,
+      "p90": 952.56,
+      "p95": 1358.75,
+      "p99": 2330.56,
+      "max": 3938.2,
+      "error_rate": 0,
+      "extra": {
+        "cache_hit": 2854,
+        "cache_miss": 10,
+        "cache_bypass": 188,
+        "no_courier": 0,
+        "workflows_completed": 1526,
+        "workflow_ms_p50": 3799.5,
+        "workflow_ms_p95": 6600.5,
+        "workflow_ms_p99": 8177
+      }
+    }
+  ]
+}

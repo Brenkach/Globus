@@ -1,0 +1,103 @@
+{
+  "scenario": "scenario_a_read",
+  "label": "baseline",
+  "mode": "closed",
+  "unit": "VUs",
+  "stage_s": 40,
+  "warmup_s": 30,
+  "gap_s": 5,
+  "seed": 42,
+  "think_ms": 0,
+  "stages": [
+    {
+      "stage": "vu10",
+      "level": 10,
+      "requests": 27907,
+      "rps": 697.68,
+      "avg": 14.18,
+      "p50": 5.14,
+      "p90": 47.84,
+      "p95": 61.23,
+      "p99": 88.29,
+      "max": 274.2,
+      "error_rate": 0,
+      "extra": {
+        "cache_hit": 27707,
+        "cache_miss": 200,
+        "cache_bypass": 0
+      }
+    },
+    {
+      "stage": "vu25",
+      "level": 25,
+      "requests": 29658,
+      "rps": 741.45,
+      "avg": 33.59,
+      "p50": 14.7,
+      "p90": 86.16,
+      "p95": 112.57,
+      "p99": 189.57,
+      "max": 456.41,
+      "error_rate": 0,
+      "extra": {
+        "cache_hit": 29577,
+        "cache_miss": 81,
+        "cache_bypass": 0
+      }
+    },
+    {
+      "stage": "vu50",
+      "level": 50,
+      "requests": 30852,
+      "rps": 771.3,
+      "avg": 64.72,
+      "p50": 38.68,
+      "p90": 158.38,
+      "p95": 198.29,
+      "p99": 372.69,
+      "max": 819.29,
+      "error_rate": 0,
+      "extra": {
+        "cache_hit": 30733,
+        "cache_miss": 119,
+        "cache_bypass": 0
+      }
+    },
+    {
+      "stage": "vu100",
+      "level": 100,
+      "requests": 32173,
+      "rps": 804.33,
+      "avg": 124.28,
+      "p50": 49.49,
+      "p90": 314.7,
+      "p95": 406.83,
+      "p99": 603.79,
+      "max": 1487.42,
+      "error_rate": 0,
+      "extra": {
+        "cache_hit": 31973,
+        "cache_miss": 200,
+        "cache_bypass": 0
+      }
+    },
+    {
+      "stage": "vu200",
+      "level": 200,
+      "requests": 28319,
+      "rps": 707.98,
+      "avg": 283.94,
+      "p50": 125.44,
+      "p90": 591.41,
+      "p95": 1176.42,
+      "p99": 2698.91,
+      "max": 7139.52,
+      "error_rate": 0,
+      "extra": {
+        "cache_hit": 26270,
+        "cache_miss": 215,
+        "cache_bypass": 1834
+      }
+    }
+  ]
+}

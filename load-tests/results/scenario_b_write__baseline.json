@@ -1,0 +1,83 @@
+{
+  "scenario": "scenario_b_write",
+  "label": "baseline",
+  "mode": "closed",
+  "unit": "VUs",
+  "stage_s": 40,
+  "warmup_s": 30,
+  "gap_s": 5,
+  "seed": 42,
+  "think_ms": 0,
+  "stages": [
+    {
+      "stage": "vu10",
+      "level": 10,
+      "requests": 7585,
+      "rps": 189.63,
+      "avg": 52.48,
+      "p50": 31.85,
+      "p90": 104.56,
+      "p95": 160.85,
+      "p99": 277.43,
+      "max": 656.23,
+      "error_rate": 0,
+      "extra": {}
+    },
+    {
+      "stage": "vu25",
+      "level": 25,
+      "requests": 6959,
+      "rps": 173.98,
+      "avg": 143.96,
+      "p50": 40.77,
+      "p90": 361.32,
+      "p95": 520.39,
+      "p99": 906.84,
+      "max": 1300.64,
+      "error_rate": 0,
+      "extra": {}
+    },
+    {
+      "stage": "vu50",
+      "level": 50,
+      "requests": 7291,
+      "rps": 182.28,
+      "avg": 274.99,
+      "p50": 129.41,
+      "p90": 770.07,
+      "p95": 1047.93,
+      "p99": 1573.73,
+      "max": 2783.75,
+      "error_rate": 0,
+      "extra": {}
+    },
+    {
+      "stage": "vu100",
+      "level": 100,
+      "requests": 7582,
+      "rps": 189.55,
+      "avg": 532.29,
+      "p50": 271.34,
+      "p90": 1412.17,
+      "p95": 2109.63,
+      "p99": 3898.13,
+      "max": 10785.97,
+      "error_rate": 0,
+      "extra": {}
+    },
+    {
+      "stage": "vu200",
+      "level": 200,
+      "requests": 7642,
+      "rps": 191.05,
+      "avg": 1064.19,
+      "p50": 440.46,
+      "p90": 2616.93,
+      "p95": 4234.97,
+      "p99": 7995.55,
+      "max": 26282.44,
+      "error_rate": 0,
+      "extra": {}
+    }
+  ]
+}

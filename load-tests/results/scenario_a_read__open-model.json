@@ -1,0 +1,89 @@
+{
+  "scenario": "scenario_a_read",
+  "label": "open-model",
+  "mode": "open",
+  "unit": "RPS",
+  "stage_s": 40,
+  "warmup_s": 30,
+  "gap_s": 5,
+  "seed": 42,
+  "think_ms": 0,
+  "stages": [
+    {
+      "stage": "rps100",
+      "level": 100,
+      "requests": 4000,
+      "rps": 100,
+      "avg": 3.46,
+      "p50": 2.15,
+      "p90": 3.12,
+      "p95": 5.59,
+      "p99": 43.51,
+      "max": 69.2,
+      "error_rate": 0,
+      "extra": {
+        "cache_hit": 3853,
+        "cache_miss": 147,
+        "cache_bypass": 0,
+        "dropped_iterations": 0
+      }
+    },
+    {
+      "stage": "rps200",
+      "level": 200,
+      "requests": 8001,
+      "rps": 200.03,
+      "avg": 4.32,
+      "p50": 1.97,
+      "p90": 3.04,
+      "p95": 19.59,
+      "p99": 58.26,
+      "max": 77.51,
+      "error_rate": 0,
+      "extra": {
+        "cache_hit": 7929,
+        "cache_miss": 72,
+        "cache_bypass": 0,
+        "dropped_iterations": 0
+      }
+    },
+    {
+      "stage": "rps400",
+      "level": 400,
+      "requests": 16001,
+      "rps": 400.03,
+      "avg": 7.82,
+      "p50": 1.83,
+      "p90": 16.49,
+      "p95": 51.01,
+      "p99": 85.4,
+      "max": 297.65,
+      "error_rate": 0,
+      "extra": {
+        "cache_hit": 15812,
+        "cache_miss": 189,
+        "cache_bypass": 0,
+        "dropped_iterations": 0
+      }
+    },
+    {
+      "stage": "rps800",
+      "level": 800,
+      "requests": 24453,
+      "rps": 611.33,
+      "avg": 1151.45,
+      "p50": 2.66,
+      "p90": 5566.29,
+      "p95": 7922.78,
+      "p99": 14267.14,
+      "max": 29617.81,
+      "error_rate": 0,
+      "extra": {
+        "cache_hit": 20550,
+        "cache_miss": 200,
+        "cache_bypass": 3703,
+        "dropped_iterations": 0
+      }
+    }
+  ]
+}

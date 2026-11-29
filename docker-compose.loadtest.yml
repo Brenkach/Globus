@@ -1,0 +1,22 @@
+# ЛР5: генератор навантаження k6. НЕ входить у основний стек, запускається лише на час тесту:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.loadtest.yml run --rm --no-deps -T k6 run /scripts/scenario_a_read.js
+#
+# Зазвичай запускається оркестратором: python load-tests/run_suite.py ...
+#
+# Ізоляція Load Generator від SUT: k6 працює в окремому контейнері з власним обмеженням CPU
+# (K6_CPUS, за замовчуванням 2), а екземпляри застосунку обмежено APP_CPUS (0.5 CPU кожен).
+# Усе одно це одна фізична машина, тому у звіті фіксується завантаження CPU хоста (див. report.py).
+services:
+  k6:
+    image: ${K6_IMAGE:-grafana/k6:0.54.0}
+    cpus: ${K6_CPUS:-2}
+    user: "0:0"   # щоб k6 міг записувати результати у змонтований каталог на будь-якій ОС
+    volumes:
+      - ./load-tests:/scripts:ro
+      - ./load-tests/results:/results
+    environment:
+      BASE_URL: http://lb:8080
+      RESULTS_DIR: /results
+    networks:
+      - backend

@@ -1,0 +1,21 @@
+{
+  "date": "2026-11-11 12:37",
+  "os": "Windows-11-10.0.26100-SP0",
+  "host_cpus": 12,
+  "host_mem_gib": 11.6,
+  "app_cpus_per_instance": 0.5,
+  "k6_cpus": 2.0,
+  "k6_image": "grafana/k6:0.54.0",
+  "instances_up": [
+    "app1",
+    "app2",
+    "app3"
+  ],
+  "lb": "HAProxy (haproxy:2.8-alpine), algorithm: roundrobin",
+  "db": "postgis/postgis:16-3.4 (CPU/RAM limits: none)",
+  "db_pool_per_instance": "10 + 5 overflow",
+  "db_pool_capacity_per_instance": 15,
+  "redis": "redis:7.4-alpine, maxmemory 64mb, policy allkeys-lru",
+  "cache_default": "enabled (Cache-Aside, TTL: restaurant 600 s, menu 300 s, nearby 60 s)",
+  "python": "3.15.2"
+}
